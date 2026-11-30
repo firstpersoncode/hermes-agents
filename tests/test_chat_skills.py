@@ -33,7 +33,7 @@ class ChatSkillsTests(unittest.TestCase):
             patch.object(common, "get_disabled_skills", return_value={"beta"}),
             patch.object(status, "current_board_slug", return_value="board"),
             patch.object(status, "fetch_tasks", return_value=[]),
-            patch("builtins.input", side_effect=["1", "0"]),
+            patch("builtins.input", side_effect=["1", "", "0"]),
             patch.object(status.os, "execvp") as execvp,
             patch("builtins.print"),
         ):
@@ -41,7 +41,27 @@ class ChatSkillsTests(unittest.TestCase):
 
         execvp.assert_called_once_with(
             "hermes",
-            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,gamma"],
+            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,gamma", "-q", "You have these enabled local skills: alpha, gamma."],
+        )
+
+    def test_profile_chat_with_initial_prompt(self):
+        with (
+            patch.object(status, "run", return_value=("", 0)),
+            patch.object(status, "discover_local_skills", return_value=["alpha", "beta", "gamma"]),
+            patch.object(status, "get_disabled_skills", return_value={"beta"}),
+            patch.object(common, "discover_local_skills", return_value=["alpha", "beta", "gamma"]),
+            patch.object(common, "get_disabled_skills", return_value={"beta"}),
+            patch.object(status, "current_board_slug", return_value="board"),
+            patch.object(status, "fetch_tasks", return_value=[]),
+            patch("builtins.input", side_effect=["1", "Hello there", "0"]),
+            patch.object(status.os, "execvp") as execvp,
+            patch("builtins.print"),
+        ):
+            status.profile_details("lead")
+
+        execvp.assert_called_once_with(
+            "hermes",
+            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,gamma", "-q", "Hello there"],
         )
 
     def test_task_chat_preloads_enabled_local_skills(self):

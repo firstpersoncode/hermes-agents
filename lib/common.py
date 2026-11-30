@@ -171,13 +171,13 @@ def selected_local_skills(profile):
     return [skill for skill in available if skill not in disabled]
 
 
-def hermes_chat_command(profile, query=None):
+def hermes_chat_command(profile, prompt=None):
     cmd = ["hermes", "-p", profile, "chat", "--cli"]
     enabled = selected_local_skills(profile)
     if enabled:
         cmd += ["--skills", ",".join(enabled)]
-    if query is not None:
-        cmd += ["-q", query]
+    if prompt:
+        cmd += ["-q", prompt]
     return cmd
 
 

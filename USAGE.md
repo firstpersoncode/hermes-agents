@@ -87,7 +87,7 @@ agents [profile-name]
 ```
 
 - With a profile name: shows profile details, model/provider, skills, assigned tasks, recent sessions, then offers actions:
-  - `1` chat — opens an interactive Hermes chat with the profile's enabled local skills preloaded.
+  - `1` chat — prompts for an optional initial prompt, then opens an interactive Hermes chat with the profile's enabled local skills preloaded.
   - `2` force stop — stops running processes for that profile.
   - `3` change skills — set enabled skills via comma-separated list (blank = all, 'none' = none; unknown skills error).
   - `4` update — interactively updates model, API key, or base URL.
