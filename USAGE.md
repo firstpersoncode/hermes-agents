@@ -68,7 +68,7 @@ agents tasks <board name> [task status]
   - `a` / assign — prompts for a profile name and assigns the task.
   - `u` / unassign — unassigns the task.
   - `s` / status — updates task status (done, blocked, ready, review, reopen, unblock).
-  - `o` / open — opens Hermes chat for the assigned agent (resumes task session if available).
+  - `o` / open — opens Hermes chat for the assigned agent (resumes task session if available), with that profile's enabled local skills preloaded.
   - `l` / log — prints the task's worker log (kanban events/output).
   - `x` / context — prints the full task context (body, history, comments).
   - `r` / remove — archives the task (only allowed when unassigned).
@@ -87,7 +87,7 @@ agents [profile-name]
 ```
 
 - With a profile name: shows profile details, model/provider, skills, assigned tasks, recent sessions, then offers actions:
-  - `1` chat — opens an interactive Hermes chat.
+  - `1` chat — opens an interactive Hermes chat with the profile's enabled local skills preloaded.
   - `2` force stop — stops running processes for that profile.
   - `3` change skills — set enabled skills via comma-separated list (blank = all, 'none' = none; unknown skills error).
   - `4` update — interactively updates model, API key, or base URL.

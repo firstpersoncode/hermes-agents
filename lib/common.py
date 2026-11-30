@@ -165,6 +165,22 @@ def discover_local_skills(profile):
     return sorted(found)
 
 
+def selected_local_skills(profile):
+    available = discover_local_skills(profile)
+    disabled = get_disabled_skills(profile)
+    return [skill for skill in available if skill not in disabled]
+
+
+def hermes_chat_command(profile, query=None):
+    cmd = ["hermes", "-p", profile, "chat", "--cli"]
+    enabled = selected_local_skills(profile)
+    if enabled:
+        cmd += ["--skills", ",".join(enabled)]
+    if query is not None:
+        cmd += ["-q", query]
+    return cmd
+
+
 def find_hermes_python():
     import glob
 

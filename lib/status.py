@@ -45,7 +45,7 @@ def profile_details(profile):
         if choice == "0":
             return
         if choice == "1":
-            os.execvp("hermes", ["hermes", "-p", profile, "chat", "--cli"])
+            os.execvp("hermes", hermes_chat_command(profile))
         elif choice == "2":
             print(f"Stopping processes for {profile}...")
             subprocess.run(["pkill", "-f", f"hermes -p {profile}"], check=False)
