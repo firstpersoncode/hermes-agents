@@ -32,11 +32,15 @@ agents profile -n engineer -m anthropic/claude-sonnet-4 -key sk-... -url https:/
 ### board — list, create, or switch boards
 
 ```sh
-agents board [board name] [workspace path]
+agents board [board name] [workspace path] [--profiles PROFILES]...
 ```
 
 - With no name: lists boards for selection; Enter opens board details; `c` creates a new board (prompts for workspace; blank uses current directory).
 - With a name: creates the board if missing (workspace defaults to the given path or current directory), otherwise switches to it, then opens board details.
+- `--profiles` sets the board's allowed agent profiles when creating it. The option is repeatable and each value accepts comma-separated names.
+- Interactive board creation also prompts for allowed profiles: blank leaves the board unrestricted; `none` creates an empty allowlist that denies every profile.
+- `--profiles` is creation-only. Using it for an existing board is rejected rather than silently changing or ignoring the policy.
+- Board details include the current profile policy, configured allowlist, and eligible profiles.
 - Board details actions:
   - `t` — opens the task list for that board (same as `agents tasks`).
   - `d` — deletes the board (with confirmation).
@@ -46,6 +50,8 @@ Example:
 
 ```sh
 agents board "my-project"
+agents board "my-project" ~/Projects/my-project --profiles engineer,reviewer
+agents board "secure-project" --profiles security --profiles lead
 ```
 
 ### tasks — list and act on tasks by status
@@ -97,6 +103,6 @@ agents engineer
 
 ## Notes
 
-- Boards and profiles are stored under Hermes home (`~/.hermes`), not project-local directories.
-- Skills are resolved from Hermes home (`~/.hermes/skills` and the profile's skill directory).
+- Hermes-backed state, including boards, is stored under the active Hermes home (`$HERMES_HOME`, default `~/.hermes`), not project-local directories.
+- Profiles and skills are resolved from the active Hermes home (`$HERMES_HOME/profiles/<name>/skills` and `$HERMES_HOME/skills`).
 - The `agents` command wraps underlying `hermes` commands; ensure `hermes` is on `PATH`.

@@ -19,12 +19,14 @@ def build_parser():
       List/select boards interactively.
   agents board my-project
       Create or switch to a board.
+  agents board my-project --profiles engineer,reviewer
+      Create a board restricted to the engineer and reviewer profiles.
   agents tasks my-project
       List all tasks on a board.
   agents tasks my-project todo
       List tasks with status 'todo'.
 
-See /Users/nassermaronie/Projects/agents/USAGE.md for full documentation.
+See USAGE.md for full documentation.
 """,
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -40,6 +42,7 @@ See /Users/nassermaronie/Projects/agents/USAGE.md for full documentation.
     b = sub.add_parser("board", help="List/create/switch boards", description="With no name, lists boards for selection (c=create). With a name, creates if missing (workspace defaults to current dir), otherwise switches.")
     b.add_argument("name", nargs="?", help="Board name (optional)")
     b.add_argument("workspace", nargs="?", help="Default workspace path (optional; defaults to current directory)")
+    b.add_argument("--profiles", action="append", metavar="PROFILES", help="Allowed profiles for a new board (repeatable or comma-separated; 'none' denies all)")
     b.set_defaults(func=cmd_board)
 
     t = sub.add_parser("tasks", help="List tasks on a board", description="Lists tasks on a board. If status is omitted, lists all tasks.")

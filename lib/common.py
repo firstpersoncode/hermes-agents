@@ -28,15 +28,20 @@ def slugify(name):
     return s or "board"
 
 
+def get_hermes_home():
+    return os.path.expanduser(os.environ.get("HERMES_HOME") or "~/.hermes")
+
+
 def profile_home(name):
+    home = get_hermes_home()
     if name == "default":
-        return os.path.expanduser("~/.hermes")
-    return os.path.expanduser(f"~/.hermes/profiles/{name}")
+        return home
+    return os.path.join(home, "profiles", name)
 
 
 def list_profiles():
     names = ["default"]
-    pdir = os.path.expanduser("~/.hermes/profiles")
+    pdir = os.path.join(get_hermes_home(), "profiles")
     if os.path.isdir(pdir):
         for n in sorted(os.listdir(pdir)):
             if os.path.isdir(os.path.join(pdir, n)) and not n.startswith("."):
@@ -76,9 +81,13 @@ def infer_provider_from_model(model):
 
 
 
+def global_skills_dir():
+    return os.path.join(get_hermes_home(), "skills")
+
+
 def discover_skills(profile):
     home = profile_home(profile)
-    roots = [os.path.join(home, "skills"), os.path.expanduser("~/.hermes/skills")]
+    roots = [os.path.join(home, "skills"), global_skills_dir()]
     seen = set()
     for root in roots:
         if not os.path.isdir(root):
@@ -113,7 +122,7 @@ def ensure_global_skills_visible(profile):
     py, env = find_hermes_python()
     env = dict(env)
     env["HERMES_HOME"] = home
-    global_dir = os.path.expanduser("~/.hermes/skills")
+    global_dir = global_skills_dir()
     code = (
         "import hermes_cli.config as c\n"
         "cfg = c.load_config()\n"
@@ -133,7 +142,7 @@ def discover_local_skills(profile):
     """Local (non-built-in) skills: all skills not listed in Hermes' bundled manifest."""
     # Built-in (bundled) skill names are recorded in .bundled_manifest.
     bundled = set()
-    manifest = os.path.expanduser("~/.hermes/skills/.bundled_manifest")
+    manifest = os.path.join(global_skills_dir(), ".bundled_manifest")
     if os.path.isfile(manifest):
         with open(manifest) as f:
             for line in f:
@@ -142,7 +151,7 @@ def discover_local_skills(profile):
                     bundled.add(line.split(":", 1)[0].strip())
 
     home = profile_home(profile)
-    roots = [os.path.join(home, "skills"), os.path.expanduser("~/.hermes/skills")]
+    roots = [os.path.join(home, "skills"), global_skills_dir()]
     found = set()
     for root in roots:
         if not os.path.isdir(root):
@@ -158,16 +167,24 @@ def discover_local_skills(profile):
 
 def find_hermes_python():
     import glob
-    for py in glob.glob("/Users/nassermaronie/.hermes/installs/*/environments/*/venv/bin/python3"):
-        site = os.path.join(os.path.dirname(os.path.dirname(py)), "lib", "python3.14", "site-packages")
-        env = os.environ.copy()
-        env["PYTHONPATH"] = "/Users/nassermaronie/.hermes/hermes-agent" + (":" + site if os.path.isdir(site) else "")
-        try:
-            subprocess.run([py, "-c", "import hermes_cli.config, hermes_cli.skills_config"],
-                           env=env, check=True, capture_output=True, timeout=10)
-            return py, env
-        except Exception:
-            continue
+
+    home = get_hermes_home()
+    patterns = [
+        os.path.join(home, "installs", "*", "environments", "*", "venv", "bin", "python3"),
+        os.path.join(home, "environments", "*", "venv", "bin", "python3"),
+    ]
+    for pattern in patterns:
+        for py in glob.glob(pattern):
+            env = os.environ.copy()
+            env.pop("PYTHONHOME", None)
+            env.pop("PYTHONPATH", None)
+            env["HERMES_HOME"] = home
+            try:
+                subprocess.run([py, "-c", "import hermes_cli.config, hermes_cli.skills_config"],
+                               env=env, check=True, capture_output=True, timeout=10)
+                return py, env
+            except Exception:
+                continue
     raise RuntimeError("Hermes Python environment not found")
 
 
