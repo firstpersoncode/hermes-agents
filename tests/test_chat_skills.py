@@ -2,6 +2,7 @@
 import argparse
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 from unittest.mock import patch
 
@@ -34,14 +35,15 @@ class ChatSkillsTests(unittest.TestCase):
             patch.object(status, "current_board_slug", return_value="board"),
             patch.object(status, "fetch_tasks", return_value=[]),
             patch("builtins.input", side_effect=["1", "", "0"]),
-            patch.object(status.os, "execvp") as execvp,
+            patch.object(status.os, "execvpe") as execvpe,
             patch("builtins.print"),
         ):
             status.profile_details("lead")
 
-        execvp.assert_called_once_with(
+        execvpe.assert_called_once_with(
             "hermes",
-            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,gamma", "-q", "You have these enabled local skills: alpha, gamma."],
+            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,gamma", "-q", "You have these enabled local skills: alpha, gamma. read each skill and understand your specialty."],
+            mock.ANY,
         )
 
     def test_profile_chat_with_initial_prompt(self):
@@ -54,14 +56,15 @@ class ChatSkillsTests(unittest.TestCase):
             patch.object(status, "current_board_slug", return_value="board"),
             patch.object(status, "fetch_tasks", return_value=[]),
             patch("builtins.input", side_effect=["1", "Hello there", "0"]),
-            patch.object(status.os, "execvp") as execvp,
+            patch.object(status.os, "execvpe") as execvpe,
             patch("builtins.print"),
         ):
             status.profile_details("lead")
 
-        execvp.assert_called_once_with(
+        execvpe.assert_called_once_with(
             "hermes",
             ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,gamma", "-q", "Hello there"],
+            mock.ANY,
         )
 
     def test_task_chat_preloads_enabled_local_skills(self):
@@ -84,15 +87,16 @@ class ChatSkillsTests(unittest.TestCase):
             patch.object(common, "discover_local_skills", return_value=["alpha", "beta"]),
             patch.object(common, "get_disabled_skills", return_value={"beta"}),
             patch("builtins.input", return_value="o"),
-            patch.object(tasks.os, "execvp", side_effect=RuntimeError("stop")) as execvp,
+            patch.object(tasks.os, "execvpe", side_effect=RuntimeError("stop")) as execvpe,
             patch("builtins.print"),
         ):
             with self.assertRaisesRegex(RuntimeError, "stop"):
                 tasks.cmd_tasks(argparse.Namespace(board="board", status=None))
 
-        execvp.assert_called_once_with(
+        execvpe.assert_called_once_with(
             "hermes",
             ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha", "-q", query],
+            mock.ANY,
         )
 
 

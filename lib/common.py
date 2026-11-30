@@ -181,6 +181,16 @@ def hermes_chat_command(profile, prompt=None):
     return cmd
 
 
+def launch_hermes_profile(profile, prompt=None):
+    env = os.environ.copy()
+    env["HERDR_AGENT"] = "hermes"
+    os.execvpe(
+        "hermes",
+        hermes_chat_command(profile, prompt),
+        env,
+    )
+
+
 def find_hermes_python():
     import glob
 

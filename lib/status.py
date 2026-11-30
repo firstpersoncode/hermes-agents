@@ -50,7 +50,7 @@ def profile_details(profile):
                 skills = selected_local_skills(profile)
                 if skills:
                     prompt = "You have these enabled local skills: " + ", ".join(skills) + ". read each skill and understand your specialty."
-            os.execvp("hermes", hermes_chat_command(profile, prompt or None))
+            launch_hermes_profile(profile, prompt or None)
         elif choice == "2":
             print(f"Stopping processes for {profile}...")
             subprocess.run(["pkill", "-f", f"hermes -p {profile}"], check=False)

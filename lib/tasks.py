@@ -209,7 +209,7 @@ def cmd_tasks(args):
                     query += f" Workspace: {workspace}."
                 query += " What are you working on and what is the status?"
                 print(f"Opening chat for {assignee}...")
-                os.execvp("hermes", hermes_chat_command(assignee, query))
+                launch_hermes_profile(assignee, query)
 
             elif action in ("l", "log"):
                 run(["hermes", "kanban", "--board", board, "log", task["id"]], capture=False, check=False)
