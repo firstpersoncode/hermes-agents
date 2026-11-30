@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""Unified helper CLI: agents profile|start|board|tasks|status"""
+
+import argparse
+import curses
+import json
+import os
+import re
+import subprocess
+import sys
+
+
+def run(cmd, check=True, capture=True):
+    if capture:
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if check and r.returncode != 0:
+            raise RuntimeError(r.stderr.strip() or r.stdout.strip() or f"command failed: {' '.join(cmd)}")
+        return r.stdout, r.returncode
+    else:
+        r = subprocess.run(cmd)
+        if check and r.returncode != 0:
+            raise RuntimeError(f"command failed: {' '.join(cmd)}")
+        return "", r.returncode
+
+
+def slugify(name):
+    s = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return s or "board"
+
+
+def profile_home(name):
+    if name == "default":
+        return os.path.expanduser("~/.hermes")
+    return os.path.expanduser(f"~/.hermes/profiles/{name}")
+
+
+def list_profiles():
+    names = ["default"]
+    pdir = os.path.expanduser("~/.hermes/profiles")
+    if os.path.isdir(pdir):
+        for n in sorted(os.listdir(pdir)):
+            if os.path.isdir(os.path.join(pdir, n)) and not n.startswith("."):
+                names.append(n)
+    # de-dupe
+    seen = set()
+    out = []
+    for n in names:
+        if n not in seen:
+            seen.add(n)
+            out.append(n)
+    return out
+
+
+def infer_provider(base_url):
+    u = (base_url or "").lower()
+    if "openrouter" in u:
+        return "openrouter"
+    if "opencode" in u:
+        if "/go/" in u or "opencode.ai/zen/go" in u:
+            return "opencode-go"
+        return "opencode-zen"
+    return "openai"
+
+
+def infer_provider_from_model(model):
+    m = (model or "").lower()
+    if "opencode" in m:
+        return "opencode-go" if "go" in m else "opencode-zen"
+    if m.startswith(("gpt", "o1", "o3", "o4")):
+        return "openai"
+    if m.startswith("claude"):
+        return "anthropic"
+    if "/" in m:
+        return "openrouter"
+    return "openai"
+
+
+
+def discover_skills(profile):
+    home = profile_home(profile)
+    roots = [os.path.join(home, "skills"), os.path.expanduser("~/.hermes/skills")]
+    seen = set()
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        for dirpath, _, files in os.walk(root):
+            if "SKILL.md" in files:
+                seen.add(os.path.basename(dirpath))
+    return sorted(seen)
+
+
+
+def get_disabled_skills(profile):
+    home = profile_home(profile)
+    py, env = find_hermes_python()
+    env = dict(env)
+    env["HERMES_HOME"] = home
+    code = ("import hermes_cli.config as c\n"
+            "from hermes_cli import skills_config as sc\n"
+            "cfg = c.load_config()\n"
+            "print(repr(sorted(sc.get_disabled_skills(cfg))))")
+    r = subprocess.run([py, "-c", code], env=env, capture_output=True, text=True, check=True)
+    import ast
+    return set(ast.literal_eval(r.stdout.strip() or "[]"))
+
+
+
+def ensure_global_skills_visible(profile):
+    """Make the global Hermes skills dir visible to a named profile via external_dirs."""
+    if profile == "default":
+        return
+    home = profile_home(profile)
+    py, env = find_hermes_python()
+    env = dict(env)
+    env["HERMES_HOME"] = home
+    global_dir = os.path.expanduser("~/.hermes/skills")
+    code = (
+        "import hermes_cli.config as c\n"
+        "cfg = c.load_config()\n"
+        "cfg.setdefault('skills', {})\n"
+        "dirs = cfg['skills'].get('external_dirs') or []\n"
+        "if not isinstance(dirs, list):\n"
+        "    dirs = [dirs]\n"
+        "if " + repr(global_dir) + " not in dirs:\n"
+        "    dirs.append(" + repr(global_dir) + ")\n"
+        "cfg['skills']['external_dirs'] = dirs\n"
+        "c.save_config(cfg)\n"
+    )
+    subprocess.run([py, "-c", code], env=env, check=True, capture_output=True, text=True)
+
+
+def discover_local_skills(profile):
+    """Local (non-built-in) skills: all skills not listed in Hermes' bundled manifest."""
+    # Built-in (bundled) skill names are recorded in .bundled_manifest.
+    bundled = set()
+    manifest = os.path.expanduser("~/.hermes/skills/.bundled_manifest")
+    if os.path.isfile(manifest):
+        with open(manifest) as f:
+            for line in f:
+                line = line.strip()
+                if line and ":" in line:
+                    bundled.add(line.split(":", 1)[0].strip())
+
+    home = profile_home(profile)
+    roots = [os.path.join(home, "skills"), os.path.expanduser("~/.hermes/skills")]
+    found = set()
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        for dirpath, _, files in os.walk(root):
+            if "SKILL.md" in files:
+                name = os.path.basename(dirpath)
+                is_local = (name not in bundled) or ("local" in files) or (".local" in files)
+                if is_local:
+                    found.add(name)
+    return sorted(found)
+
+
+def find_hermes_python():
+    import glob
+    for py in glob.glob("/Users/nassermaronie/.hermes/installs/*/environments/*/venv/bin/python3"):
+        site = os.path.join(os.path.dirname(os.path.dirname(py)), "lib", "python3.14", "site-packages")
+        env = os.environ.copy()
+        env["PYTHONPATH"] = "/Users/nassermaronie/.hermes/hermes-agent" + (":" + site if os.path.isdir(site) else "")
+        try:
+            subprocess.run([py, "-c", "import hermes_cli.config, hermes_cli.skills_config"],
+                           env=env, check=True, capture_output=True, timeout=10)
+            return py, env
+        except Exception:
+            continue
+    raise RuntimeError("Hermes Python environment not found")
+
+
+def save_disabled_skills(profile, disabled):
+    home = profile_home(profile)
+    py, env = find_hermes_python()
+    env = dict(env)
+    env["HERMES_HOME"] = home
+    code = (
+        "import hermes_cli.config as c\n"
+        "from hermes_cli import skills_config as sc\n"
+        "cfg = c.load_config()\n"
+        "sc.save_disabled_skills(cfg, set({disabled}), None)\n"
+    ).format(disabled=repr(sorted(disabled)))
+    subprocess.run([py, "-c", code], env=env, check=True, capture_output=True, text=True)
+
+
+def save_disabled_local_skills(profile, available, enabled):
+    home = profile_home(profile)
+    py, env = find_hermes_python()
+    env = dict(env)
+    env["HERMES_HOME"] = home
+    code = (
+        "import hermes_cli.config as c\n"
+        "from hermes_cli import skills_config as sc\n"
+        "cfg = c.load_config()\n"
+        "current = sc.get_disabled_skills(cfg)\n"
+        "available = set(" + repr(sorted(available)) + ")\n"
+        "enabled = set(" + repr(sorted(enabled)) + ")\n"
+        "current = {d for d in current if d not in available}\n"
+        "disabled = current | (available - enabled)\n"
+        "sc.save_disabled_skills(cfg, disabled, None)\n"
+    )
+    subprocess.run([py, "-c", code], env=env, check=True, capture_output=True, text=True)
+
+
+
+def truncate(text, width=34):
+    text = (text or "").replace("\n", " ")
+    if len(text) <= width:
+        return text
+    return text[: width - 3] + "..."
+
+
+def fetch_tasks(board, status=None):
+    cmd = ["hermes", "kanban"]
+    if board:
+        cmd += ["--board", board]
+    cmd += ["list", "--json"]
+    if status:
+        cmd += ["--status", status]
+    out, _ = run(cmd)
+    tasks = json.loads(out)
+    return tasks
+
+
+def choose_task_curses(tasks):
+    def _draw(stdscr):
+        curses.curs_set(0)
+        idx = 0
+        while True:
+            stdscr.clear()
+            h, w = stdscr.getmaxyx()
+            stdscr.addstr(0, 0, "Select a task (Up/Down, Enter, q)"[: w - 1])
+            for i, task in enumerate(tasks):
+                assignee = task.get("assignee") or "unassigned"
+                status = task.get("status") or ""
+                line = f"{i + 1}. {truncate(task.get('title', ''), 30)}  [{task['id']}]  {status}  {assignee}"
+                row = i + 2
+                if row >= h - 1:
+                    break
+                if i == idx:
+                    stdscr.attron(curses.A_REVERSE)
+                    stdscr.addstr(row, 0, line[: w - 1])
+                    stdscr.attroff(curses.A_REVERSE)
+                else:
+                    stdscr.addstr(row, 0, line[: w - 1])
+            stdscr.refresh()
+            key = stdscr.getch()
+            if key == curses.KEY_UP:
+                idx = max(0, idx - 1)
+            elif key == curses.KEY_DOWN:
+                idx = min(len(tasks) - 1, idx + 1)
+            elif key in (10, 13, curses.KEY_ENTER):
+                return tasks[idx]
+            elif key in (ord("q"), ord("Q"), 27):
+                return None
+            elif key in (ord("c"), ord("C")):
+                return "__create__"
+    return curses.wrapper(_draw)
+
+
+def choose_task_plain(tasks):
+    print("Tasks:")
+    for i, task in enumerate(tasks, 1):
+        assignee = task.get("assignee") or "unassigned"
+        status = task.get("status") or ""
+        print(f"  {i}. {truncate(task.get('title', ''), 30)}  [{task['id']}]  {status}  {assignee}")
+    while True:
+        raw = input("Select task number (or q to quit): ").strip()
+        if raw.lower() in ("q", "quit", ""):
+            return None
+        if raw.isdigit() and 1 <= int(raw) <= len(tasks):
+            return tasks[int(raw) - 1]
+        print("Invalid selection.")
+
+
+def select_task(tasks):
+    if sys.stdin.isatty() and sys.stdout.isatty():
+        try:
+            return choose_task_curses(tasks)
+        except curses.error:
+            return choose_task_plain(tasks)
+    return choose_task_plain(tasks)
+
+
+def show_task_details(task):
+    print("\n--- Task Details ---")
+    for key in ("id", "title", "status", "assignee", "priority", "created_by", "created_at"):
+        print(f"{key}: {task.get(key)}")
+    body = task.get("body")
+    if body:
+        print(f"body: {body}")
+    print("--------------------\n")
+
+
+
+def find_agent_session(profile, workspace):
+    """Best-effort: most recent session for profile whose workspace matches."""
+    if not workspace:
+        return None
+    needle = os.path.basename(workspace.rstrip("/"))
+    out, rc = run(["hermes", "-p", profile, "sessions", "list", "--workspace", needle, "--limit", "5"], check=False)
+    for line in out.splitlines():
+        line = line.strip()
+        if not line or line.startswith("Title") or line.startswith("─") or line.startswith("…"):
+            continue
+        parts = line.split()
+        if len(parts) >= 4 and parts[-1].startswith("local-"):
+            return parts[-1]
+    return None
+
+
+def current_board_slug():
+    out, rc = run(["hermes", "kanban", "boards", "show"], check=False)
+    for line in out.splitlines():
+        if "Current board" in line or "Active board" in line:
+            # e.g. "Current board: default"
+            parts = line.split(":")
+            if len(parts) >= 2:
+                return parts[-1].strip()
+    return "default"
+
+

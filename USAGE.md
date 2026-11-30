@@ -1,0 +1,102 @@
+# agents — Hermes helper CLI
+
+Unified wrapper around Hermes profiles, skills, Kanban boards, tasks, and agent status.
+
+## Installation
+
+The `agents` executable is installed at `~/.local/bin/agents` and is on `PATH`.
+
+```sh
+agents --help
+```
+
+## Commands
+
+### profile — create or update a profile
+
+```sh
+agents profile -n <profile-name> [-m <default model>] [-key <api key>] [-url <base url>] [-p <provider>]
+```
+
+- `-n` / `--name` is required.
+- The other fields are optional.
+- `-p` / `--provider` sets the provider id; if omitted, it is inferred from the base URL, else defaults to `openai`.
+- Creates the profile if it does not exist (model required for new profiles); otherwise updates only the provided fields.
+
+Example:
+
+```sh
+agents profile -n engineer -m anthropic/claude-sonnet-4 -key sk-... -url https://openrouter.ai/api/v1
+```
+
+### board — list, create, or switch boards
+
+```sh
+agents board [board name] [workspace path]
+```
+
+- With no name: lists boards for selection; Enter opens board details; `c` creates a new board (prompts for workspace; blank uses current directory).
+- With a name: creates the board if missing (workspace defaults to the given path or current directory), otherwise switches to it, then opens board details.
+- Board details actions:
+  - `t` — opens the task list for that board (same as `agents tasks`).
+  - `d` — deletes the board (with confirmation).
+  - `b` — back.
+
+Example:
+
+```sh
+agents board "my-project"
+```
+
+### tasks — list and act on tasks by status
+
+```sh
+agents tasks <board name> [task status]
+```
+
+- If status is omitted, lists all tasks.
+
+- Lists tasks with the given status (ready, todo, blocked, review, done, etc.).
+- Interactive arrow-key navigation; Enter opens task details; `c` creates a new task.
+- Task details actions:
+  - `a` / assign — prompts for a profile name and assigns the task.
+  - `u` / unassign — unassigns the task.
+  - `s` / status — updates task status (done, blocked, ready, review, reopen, unblock).
+  - `o` / open — opens Hermes chat for the assigned agent (resumes task session if available).
+  - `l` / log — prints the task's worker log (kanban events/output).
+  - `x` / context — prints the full task context (body, history, comments).
+  - `r` / remove — archives the task (only allowed when unassigned).
+  - `b` / back — returns to the task list.
+
+Example:
+
+```sh
+agents tasks my-project todo
+```
+
+### status (default command) — agent status and actions
+
+```sh
+agents [profile-name]
+```
+
+- With a profile name: shows profile details, model/provider, skills, assigned tasks, recent sessions, then offers actions:
+  - `1` chat — opens an interactive Hermes chat.
+  - `2` force stop — stops running processes for that profile.
+  - `3` change skills — set enabled skills via comma-separated list (blank = all, 'none' = none; unknown skills error).
+  - `4` update — interactively updates model, API key, or base URL.
+  - `0` back.
+- Without a profile name: opens an interactive list of agents (arrow-key navigation) with `c` to create a new agent.
+
+Examples:
+
+```sh
+agents
+agents engineer
+```
+
+## Notes
+
+- Boards and profiles are stored under Hermes home (`~/.hermes`), not project-local directories.
+- Skills are resolved from Hermes home (`~/.hermes/skills` and the profile's skill directory).
+- The `agents` command wraps underlying `hermes` commands; ensure `hermes` is on `PATH`.

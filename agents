@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+import os
+import sys
+
+LIB_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), "lib")
+sys.path.insert(0, LIB_DIR)
+
+from main import main
+
+if __name__ == "__main__":
+    main()
