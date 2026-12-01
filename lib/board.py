@@ -2,22 +2,6 @@ from tasks import cmd_tasks
 from common import *
 
 
-def set_board_profiles(profiles):
-    names = []
-    for value in profiles or []:
-        for name in str(value).split(","):
-            name = name.strip()
-            if name and name not in names:
-                names.append(name)
-    if not names:
-        return
-    if any(name.lower() == "none" for name in names):
-        if len(names) != 1:
-            raise RuntimeError("'none' cannot be combined with profile names")
-        names = ["--none"]
-    run(["hermes", "kanban", "profiles", "set", *names], capture=False)
-
-
 def ensure_board(board_name):
     slug = slugify(board_name)
     # try create
@@ -98,15 +82,12 @@ def board_details(slug):
     run(["hermes", "kanban", "boards", "switch", slug], check=False)
     out, _ = run(["hermes", "kanban", "boards", "show"], check=False)
     print(out.strip())
-    policy, _ = run(["hermes", "kanban", "profiles", "show"], check=False)
-    print(policy.strip())
     return slug
 
 
 def cmd_board(args):
     name = args.name
     workspace = args.workspace or os.getcwd()
-    profiles = getattr(args, "profiles", None)
     if not name:
         boards = fetch_boards()
         if not boards:
@@ -121,15 +102,10 @@ def cmd_board(args):
             slug = slugify(name)
             run(["hermes", "kanban", "boards", "create", slug, "--name", name, "--default-workdir", ws, "--switch"])
             print(f"Created board: {slug} (workspace: {ws})")
-            if profiles is None:
-                profiles = [input("Allowed profiles (comma-separated; blank=all; none=deny all): ").strip()]
-            set_board_profiles(profiles)
         elif board is None:
             return
         else:
             slug = board["slug"]
-            if profiles is not None:
-                raise RuntimeError(f"Board {slug!r} already exists; --profiles applies only when creating a board")
     else:
         slug = slugify(name)
         boards = fetch_boards()
@@ -138,10 +114,7 @@ def cmd_board(args):
             ws = workspace or os.getcwd()
             run(["hermes", "kanban", "boards", "create", slug, "--name", name, "--default-workdir", ws, "--switch"])
             print(f"Created board: {slug} (workspace: {ws})")
-            set_board_profiles(profiles)
         else:
-            if profiles is not None:
-                raise RuntimeError(f"Board {slug!r} already exists; --profiles applies only when creating a board")
             run(["hermes", "kanban", "boards", "switch", slug], check=False)
     while True:
         board_details(slug)
@@ -162,5 +135,3 @@ def cmd_board(args):
                 print(f"Deleted board: {slug}")
             return
         print("Unknown action.")
-
-

@@ -32,15 +32,11 @@ agents profile -n engineer -m anthropic/claude-sonnet-4 -key sk-... -url https:/
 ### board — list, create, or switch boards
 
 ```sh
-agents board [board name] [workspace path] [--profiles PROFILES]...
+agents board [board name] [workspace path]
 ```
 
 - With no name: lists boards for selection; Enter opens board details; `c` creates a new board (prompts for workspace; blank uses current directory).
 - With a name: creates the board if missing (workspace defaults to the given path or current directory), otherwise switches to it, then opens board details.
-- `--profiles` sets the board's allowed agent profiles when creating it. The option is repeatable and each value accepts comma-separated names.
-- Interactive board creation also prompts for allowed profiles: blank leaves the board unrestricted; `none` creates an empty allowlist that denies every profile.
-- `--profiles` is creation-only. Using it for an existing board is rejected rather than silently changing or ignoring the policy.
-- Board details include the current profile policy, configured allowlist, and eligible profiles.
 - Board details actions:
   - `t` — opens the task list for that board (same as `agents tasks`).
   - `d` — deletes the board (with confirmation).
@@ -50,8 +46,6 @@ Example:
 
 ```sh
 agents board "my-project"
-agents board "my-project" ~/Projects/my-project --profiles engineer,reviewer
-agents board "secure-project" --profiles security --profiles lead
 ```
 
 ### tasks — list and act on tasks by status
@@ -91,6 +85,7 @@ agents [profile-name]
   - `2` force stop — stops running processes for that profile.
   - `3` change skills — set enabled skills via comma-separated list (blank = all, 'none' = none; unknown skills error).
   - `4` update — interactively updates model, API key, or base URL.
+  - `5` delete — deletes the profile (with confirmation).
   - `0` back.
 - Without a profile name: opens an interactive list of agents (arrow-key navigation) with `c` to create a new agent.
 

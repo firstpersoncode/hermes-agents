@@ -1,4 +1,4 @@
-from profile import cmd_profile
+from profile import cmd_profile, delete_profile
 from common import *
 def profile_details(profile):
     print(f"\n=== Agent: {profile} ===")
@@ -40,7 +40,7 @@ def profile_details(profile):
     print("\nRecent sessions:")
     run(["hermes", "-p", profile, "sessions", "list", "--limit", "3"], capture=False, check=False)
     while True:
-        print("\nActions: [1] chat  [2] force stop  [3] change skills  [4] update  [0] back")
+        print("\nActions: [1] chat  [2] force stop  [3] change skills  [4] update  [5] delete  [0] back")
         choice = input("Choose: ").strip()
         if choice == "0":
             return
@@ -90,6 +90,14 @@ def profile_details(profile):
                 ))
             except Exception as e:
                 print(f"ERROR: {e}")
+        elif choice == "5":
+            confirm = input(f"Delete profile {profile}? (y/N): ").strip().lower()
+            if confirm == "y":
+                try:
+                    delete_profile(profile, yes=True)
+                except Exception as e:
+                    print(f"ERROR: {e}")
+            return
         else:
             print("Unknown action.")
 
@@ -154,6 +162,26 @@ def cmd_status(args):
             ))
         except Exception as e:
             print(f"ERROR: {e}")
+            return
+        available = discover_local_skills(name)
+        if available:
+            print("Local skills:", ", ".join(available))
+            raw = input("Enabled local skills (comma-separated; blank=none; 'all'=all; 'none'=none): ").strip()
+            if raw == "" or raw.lower() == "none":
+                enabled = set()
+            elif raw.lower() == "all":
+                enabled = set(available)
+            else:
+                enabled = {x.strip() for x in raw.split(",") if x.strip()}
+            invalid = [x for x in enabled if x not in available]
+            if invalid:
+                print("Unknown skills: " + ", ".join(invalid))
+            else:
+                try:
+                    save_disabled_local_skills(name, available, enabled)
+                    print(f"Saved: {len(enabled)} enabled local, {len(available) - len(enabled)} disabled local.")
+                except Exception as e:
+                    print(f"ERROR: {e}")
 
     while True:
         profiles = list_profiles()
