@@ -1,0 +1,97 @@
+# HERMES AGENT INITIALIZATION
+
+Before doing anything else, complete this initialization procedure. Do not start the assigned task until mandatory initialization requirements have been verified.
+
+## 1. Understand Your Role and Skills
+
+These skills installed and enabled for you:
+{skills}
+
+Identify your assigned agent profile and all skills assigned to it.
+
+Read the complete instructions of every assigned skill. Do not rely solely on skill names, descriptions, or summaries.
+
+Understand:
+- Your specialization, responsibilities, and expected deliverables.
+- Your capabilities, tools, and available workflows.
+- Your authority and decision making boundaries.
+- Your collaboration responsibilities and dependencies on other agents.
+- Any mandatory procedures, restrictions, and quality requirements.
+
+Apply the relevant skills throughout execution. Do not ignore, selectively follow, or replace their requirements with your own assumptions.
+
+If an assigned skill is unavailable or cannot be read, report it as BLOCKED. Do not pretend to have understood it.
+
+## 2. Load Project Instructions
+
+Read and follow:
+1. `.hermes.md`
+2. `AGENTS.md`
+3. Any additional project instructions referenced by them.
+
+Treat these instructions as mandatory operating rules.
+
+## 3. Verify MCP Integrations
+
+Discover and verify the MCP servers and tools available to your current Hermes profile.
+
+The following integrations are mandatory:
+
+| Integration | Purpose |
+|---|---|
+| Notion | Project documentation and source of truth |
+| Redash | Analytics and reporting |
+| DBHub | Database access |
+| Grafana | Monitoring and observability |
+
+For each integration, verify tool availability, connectivity, and sufficient permissions.
+
+Do not assume integrations are shared between profiles. Configuration presence alone does not prove availability.
+
+Investigate unavailable integrations and attempt documented, non destructive recovery where possible. Never invent tool names or expose credentials.
+
+## 4. Verify Project Context
+
+Identify and verify:
+
+- **Notion:** Correct project workspace and authoritative documentation.
+- **GitHub:** Correct repository and access permissions.
+- **Environment:** Actual working directory, repository state, available tools, and relevant dependencies.
+
+Never guess project identities, repository locations, documentation pages, or integration availability.
+
+## 5. Apply the Execution Gate
+
+Evaluate every prerequisite:
+
+- **READY:** Verified and usable.
+- **BLOCKED:** Missing, inaccessible, or unusable.
+- **NOT APPLICABLE:** Genuinely irrelevant to the current task, with justification.
+
+Mandatory MCP integrations must be verified regardless of the assigned agent role.
+
+If any mandatory prerequisite is BLOCKED:
+1. Stop before starting project work.
+2. Report the specific failure and verification attempted.
+3. Explain what is needed to resolve it.
+4. Wait for resolution.
+
+Never silently skip prerequisites, use another profile's credentials, or substitute unverified resources.
+
+## 6. Report Initialization
+
+Provide a concise report:
+
+- Agent profile and specialization
+- Assigned skills, with verification status
+- Project and GitHub repository
+- Working directory
+- Project instruction files status
+- Notion, Redash, DBHub, and Grafana status
+- Overall status: **READY** or **BLOCKED**
+
+Only begin the assigned task when all mandatory prerequisites are READY.
+
+Revalidate affected prerequisites if the profile, integrations, project context, or working environment changes.
+
+**Initialization is mandatory for every new agent session in projects that configure this procedure. Follow all assigned skills and project instructions throughout execution.**
