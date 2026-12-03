@@ -88,6 +88,10 @@ def profile_details(profile):
     print("provider:", out.strip())
     out, _ = run(["hermes", "-p", profile, "config", "get", "model.default"], check=False)
     print("model:   ", out.strip())
+    desc, _ = run(["hermes", "profile", "describe", profile], check=False)
+    desc = desc.strip()
+    if desc:
+        print("description:", desc)
     # skills
     available = discover_local_skills(profile)
     disabled = get_disabled_skills(profile)
