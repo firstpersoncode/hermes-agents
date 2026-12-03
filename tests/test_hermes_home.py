@@ -52,7 +52,7 @@ class HermesHomeTests(unittest.TestCase):
         with patch.dict(os.environ, {"HERMES_HOME": str(self.home)}):
             self.assertEqual(
                 common.discover_skills("lead"),
-                ["global-skill", "profile-skill"],
+                ["profile-skill"],
             )
 
     def test_discover_local_skills_uses_current_bundled_manifest(self):

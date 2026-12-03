@@ -17,8 +17,8 @@ import tasks
 class ChatSkillsTests(unittest.TestCase):
     def test_chat_command_omits_skills_when_none_enabled(self):
         with (
-            patch.object(common, "discover_local_skills", return_value=["alpha"]),
-            patch.object(common, "get_disabled_skills", return_value={"alpha"}),
+            patch.object(common, "discover_local_skills", return_value=[]),
+            patch.object(common, "get_disabled_skills", return_value=set()),
         ):
             self.assertEqual(
                 common.hermes_chat_command("lead"),
