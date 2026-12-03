@@ -116,7 +116,7 @@ def profile_details(profile):
     print("\nRecent sessions:")
     run(["hermes", "-p", profile, "sessions", "list", "--limit", "3"], capture=False, check=False)
     while True:
-        print("\nActions: [1] chat  [2] force stop  [3] change skills  [4] update  [5] delete  [6] sync MCPs  [0] back")
+        print("\nActions: [1] chat  [2] force stop  [3] set local skills  [4] update  [5] delete  [6] sync MCPs  [7] set built-in skills  [0] back")
         choice = input("Choose: ").strip()
         if choice == "0":
             return
@@ -147,6 +147,23 @@ def profile_details(profile):
                 continue
             try:
                 sync_profile_local_skills(profile, selected)
+            except Exception as e:
+                print(f"ERROR: {e}")
+            continue
+        elif choice == "7":
+            available = discover_builtin_skills()
+            profile_skills_root = os.path.join(profile_home(profile), "skills")
+            present = [name for name in available if os.path.isdir(os.path.join(profile_skills_root, name))]
+            selected = select_enabled_skills(available, present)
+            if selected is None:
+                print("Cancelled.")
+                continue
+            invalid = [s for s in selected if s not in available]
+            if invalid:
+                print("Unknown skills: " + ", ".join(invalid))
+                continue
+            try:
+                sync_profile_builtin_skills(profile, selected)
             except Exception as e:
                 print(f"ERROR: {e}")
             continue

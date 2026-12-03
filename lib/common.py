@@ -349,6 +349,84 @@ def sync_profile_local_skills(profile, enabled):
     print(f"Synced {len(enabled)} skill(s) into {profile}'s profile folder.")
 
 
+def discover_builtin_skills(profile=None):
+    """Built-in (bundled) skill names available in the global skills dir."""
+    global_root = global_skills_dir()
+    bundled = set()
+    manifest = os.path.join(global_root, ".bundled_manifest")
+    if os.path.isfile(manifest):
+        with open(manifest) as f:
+            for line in f:
+                line = line.strip()
+                if line and ":" in line:
+                    bundled.add(line.split(":", 1)[0].strip())
+    found = set()
+    for dirpath, _, files in os.walk(global_root):
+        if "SKILL.md" not in files:
+            continue
+        name = os.path.basename(dirpath)
+        if name in bundled:
+            found.add(name)
+    return sorted(found)
+
+
+def sync_profile_builtin_skills(profile, enabled):
+    """Copy selected built-in skills from the global skills dir into *profile*'s own
+    skills/ folder, removing any built-in skills that are no longer selected."""
+    enabled = set(enabled or ())
+    available = set(discover_builtin_skills())
+    invalid = [s for s in enabled if s not in available]
+    if invalid:
+        raise RuntimeError("Unknown skills: " + ", ".join(invalid))
+
+    home = profile_home(profile)
+    profile_skills = os.path.join(home, "skills")
+    os.makedirs(profile_skills, exist_ok=True)
+
+    global_root = global_skills_dir()
+    src_map = {}
+    for dirpath, _, files in os.walk(global_root):
+        if "SKILL.md" not in files:
+            continue
+        name = os.path.basename(dirpath)
+        if name in available:
+            src_map[name] = dirpath
+
+    for name in enabled:
+        src = src_map.get(name)
+        if not src:
+            continue
+        dst = os.path.join(profile_skills, name)
+        if os.path.lexists(dst):
+            if os.path.isdir(dst) and not os.path.islink(dst):
+                shutil.rmtree(dst)
+            else:
+                os.remove(dst)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copytree(src, dst)
+
+    for name in available:
+        if name in enabled:
+            continue
+        dst = os.path.join(profile_skills, name)
+        if os.path.lexists(dst):
+            if os.path.isdir(dst) and not os.path.islink(dst):
+                shutil.rmtree(dst)
+            else:
+                os.remove(dst)
+
+    for dirpath, dirnames, filenames in os.walk(profile_skills, topdown=False):
+        if dirpath == profile_skills:
+            continue
+        try:
+            if not os.listdir(dirpath):
+                os.rmdir(dirpath)
+        except OSError:
+            pass
+
+    print(f"Synced {len(enabled)} built-in skill(s) into {profile}'s profile folder.")
+
+
 def discover_local_skills(profile):
     """Local (non-built-in) skills: all skills not listed in Hermes' bundled manifest."""
     # Built-in (bundled) skill names are recorded in .bundled_manifest.
