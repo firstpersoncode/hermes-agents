@@ -260,6 +260,9 @@ def sync_profile_local_skills(profile, enabled):
     """Copy the selected local skills from the global skills dir into *profile*'s own
     skills/ folder, removing any local skills that are no longer selected. Also disables
     external_dirs so the profile relies on its own skill files."""
+    if profile == "default":
+        print("Default profile already contains all skills; nothing to sync.")
+        return
     enabled = set(enabled or ())
     available = set(discover_local_skills("default"))
     invalid = [s for s in enabled if s not in available]
@@ -359,6 +362,9 @@ def discover_builtin_skills(profile=None):
 def sync_profile_builtin_skills(profile, enabled):
     """Copy selected built-in skills from the global skills dir into *profile*'s own
     skills/ folder, removing any built-in skills that are no longer selected."""
+    if profile == "default":
+        print("Default profile already contains all skills; nothing to sync.")
+        return
     enabled = set(enabled or ())
     available = set(discover_builtin_skills())
     invalid = [s for s in enabled if s not in available]
@@ -412,6 +418,9 @@ def sync_profile_builtin_skills(profile, enabled):
 def refresh_profile_skills(profile):
     """Refresh all skills already present in *profile* from the global skills dir,
     adding missing files and replacing existing files without removing anything."""
+    if profile == "default":
+        print("Default profile already contains all skills; nothing to sync.")
+        return
     home = profile_home(profile)
     profile_skills = os.path.join(home, "skills")
     os.makedirs(profile_skills, exist_ok=True)

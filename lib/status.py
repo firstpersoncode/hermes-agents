@@ -134,6 +134,9 @@ def profile_details(profile):
             subprocess.run(["pkill", "-f", f"hermes -p {profile}"], check=False)
             print("Done.")
         elif choice == "3":
+            if profile == "default":
+                print("Default profile already contains all skills.")
+                continue
             while True:
                 print("\nSet skills: [1] local  [2] built-in  [3] sync all  [0] back")
                 sub = input("Choose: ").strip()
