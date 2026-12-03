@@ -12,23 +12,6 @@ agents --help
 
 ## Commands
 
-### profile — create or update a profile
-
-```sh
-agents profile -n <profile-name> [-m <default model>] [-key <api key>] [-url <base url>] [-p <provider>]
-```
-
-- `-n` / `--name` is required.
-- The other fields are optional.
-- `-p` / `--provider` sets the provider id; if omitted, it is inferred from the base URL, else defaults to `openai`.
-- Creates the profile if it does not exist (model required for new profiles); otherwise updates only the provided fields.
-
-Example:
-
-```sh
-agents profile -n engineer -m anthropic/claude-sonnet-4 -key sk-... -url https://openrouter.ai/api/v1
-```
-
 ### board — list, create, or switch boards
 
 ```sh
@@ -83,9 +66,10 @@ agents [profile-name]
 - With a profile name: shows profile details, model/provider, skills, assigned tasks, recent sessions, then offers actions:
   - `1` chat — prompts for an optional initial prompt, then opens an interactive Hermes chat with the profile's enabled local skills preloaded.
   - `2` force stop — stops running processes for that profile.
-  - `3` change skills — set enabled skills via comma-separated list (blank = all, 'none' = none; unknown skills error).
+  - `3` change skills — interactive checkbox selector (Space toggle, a=all, n=none); falls back to comma-separated list when non-interactive.
   - `4` update — interactively updates model, API key, or base URL.
   - `5` delete — deletes the profile (with confirmation).
+  - `6` sync MCPs — copies MCP server definitions (and needed env vars) from the default profile into this profile.
   - `0` back.
 - Without a profile name: opens an interactive list of agents (arrow-key navigation) with `c` to create a new agent.
 

@@ -1,4 +1,3 @@
-from profile import cmd_profile, cmd_delete_profile
 from board import cmd_board
 from tasks import cmd_tasks
 from status import cmd_status
@@ -13,8 +12,6 @@ def build_parser():
       Interactive list of agents.
   agents engineer
       Show details/actions for the 'engineer' profile.
-  agents profile -n engineer -m anthropic/claude-sonnet-4 -key sk-... -url https://openrouter.ai/api/v1
-      Create or update a profile.
   agents board
       List/select boards interactively.
   agents board my-project
@@ -28,22 +25,6 @@ See USAGE.md for full documentation.
 """,
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
-
-    p = sub.add_parser("profile", help="Create or update a profile", description="Create or update a Hermes profile. Only -n is required; other fields are optional and update only when provided.")
-    p.add_argument("-n", "--name", "--profile", required=True, dest="name", help="Profile name (required)")
-    p.add_argument("-m", "--model", "--default-model", dest="model", default=None, help="Default model id")
-    p.add_argument("-key", "--key", "--api-key", dest="api_key", default=None, help="API key")
-    p.add_argument("-url", "--url", "--base-url", dest="base_url", default=None, help="Base URL")
-    p.add_argument("-p", "--provider", dest="provider", default=None, help="Provider id (optional; inferred from base URL if omitted)")
-    p.add_argument("-d", "--delete", action="store_true", help="Delete the named profile")
-    p.add_argument("-y", "--yes", action="store_true", help="Skip confirmation (with --delete)")
-    p.set_defaults(func=cmd_profile)
-
-    d = sub.add_parser("delete", help="Delete a profile", description="Delete a Hermes profile.")
-    d.add_argument("name", nargs="?", help="Profile name (optional if -n provided)")
-    d.add_argument("-n", "--name", "--profile", dest="name", help="Profile name")
-    d.add_argument("-y", "--yes", action="store_true", help="Skip confirmation")
-    d.set_defaults(func=cmd_delete_profile)
 
     b = sub.add_parser("board", help="List/create/switch boards", description="With no name, lists boards for selection (c=create). With a name, creates if missing (workspace defaults to current dir), otherwise switches.")
     b.add_argument("name", nargs="?", help="Board name (optional)")
@@ -65,7 +46,7 @@ def main():
     if sys.argv[1] in ("--help", "-h", "help"):
         build_parser().print_help()
         return
-    if sys.argv[1] not in ("profile", "board", "tasks", "delete"):
+    if sys.argv[1] not in ("board", "tasks"):
         cmd_status(argparse.Namespace(profile=sys.argv[1]))
         return
 

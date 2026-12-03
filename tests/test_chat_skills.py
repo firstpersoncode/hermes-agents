@@ -40,9 +40,11 @@ class ChatSkillsTests(unittest.TestCase):
         ):
             status.profile_details("lead")
 
+        template_path = Path(__file__).resolve().parents[1] / "lib" / "initial_prompt_template.txt"
+        expected_prompt = template_path.read_text().replace("{skills}", "- alpha\n- gamma")
         execvpe.assert_called_once_with(
             "hermes",
-            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,gamma", "-q", "You have these enabled local skills: alpha, gamma. read each skill and understand your specialty."],
+            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,gamma", "-q", expected_prompt],
             mock.ANY,
         )
 

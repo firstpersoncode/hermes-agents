@@ -138,6 +138,125 @@ def ensure_global_skills_visible(profile):
     subprocess.run([py, "-c", code], env=env, check=True, capture_output=True, text=True)
 
 
+def sync_mcp_servers(profile):
+    """Copy MCP server definitions from the default/root profile into *profile*.
+
+    Hermes has no live inheritance between profiles, so this is an explicit
+    merge: servers that already exist in the target profile are left untouched,
+    missing ones (and the env vars they reference) are added from the default
+    profile. Prints a short summary.
+    """
+    if not profile or profile == "default":
+        print("Nothing to sync: default profile is the source.")
+        return
+    home = profile_home(profile)
+    if not os.path.isdir(home):
+        raise RuntimeError(f"profile not found: {profile}")
+    source_home = get_hermes_home()
+    target_home = home
+    py, env = find_hermes_python()
+    env = dict(env)
+    env["HERMES_HOME"] = target_home
+    code = (
+        "import os, sys, re\n"
+        "import hermes_cli.config as c\n"
+        "sys.path.insert(0, os.path.dirname(os.path.dirname(c.__file__)))\n"
+        "import hermes_yaml\n"
+        "src_path = " + repr(os.path.join(source_home, "config.yaml")) + "\n"
+        "with open(src_path) as _f:\n"
+        "    src = hermes_yaml.safe_load(_f) or {}\n"
+        "src_mcps = src.get('mcp_servers') or {}\n"
+        "if not isinstance(src_mcps, dict):\n"
+        "    src_mcps = {}\n"
+        "cfg = c.load_config()\n"
+        "tgt = cfg.get('mcp_servers')\n"
+        "if not isinstance(tgt, dict):\n"
+        "    tgt = {}\n"
+        "added = []\n"
+        "ref_vars = set()\n"
+        "for name, entry in src_mcps.items():\n"
+        "    if name not in tgt:\n"
+        "        tgt[name] = entry\n"
+        "        added.append(name)\n"
+        "        def _collect(obj):\n"
+        "            if isinstance(obj, str):\n"
+        "                for m in re.finditer(r'\\$\\{([A-Za-z_][A-Za-z0-9_]*)\\}', obj):\n"
+        "                    ref_vars.add(m.group(1))\n"
+        "            elif isinstance(obj, dict):\n"
+        "                for v in obj.values(): _collect(v)\n"
+        "            elif isinstance(obj, list):\n"
+        "                for v in obj: _collect(v)\n"
+        "        _collect(entry)\n"
+        "if added:\n"
+        "    cfg['mcp_servers'] = tgt\n"
+        "    c.save_config(cfg)\n"
+        "def _parse_env(path):\n"
+        "    out = {}\n"
+        "    if os.path.isfile(path):\n"
+        "        with open(path) as _f:\n"
+        "            for line in _f:\n"
+        "                line = line.strip()\n"
+        "                if not line or line.startswith('#') or '=' not in line:\n"
+        "                    continue\n"
+        "                k, v = line.split('=', 1)\n"
+        "                out[k.strip()] = v\n"
+        "    return out\n"
+        "src_env = _parse_env(" + repr(os.path.join(source_home, ".env")) + ")\n"
+        "tgt_env_path = " + repr(os.path.join(target_home, ".env")) + "\n"
+        "tgt_env = _parse_env(tgt_env_path)\n"
+        "env_added = []\n"
+        "for var in sorted(ref_vars):\n"
+        "    if var not in tgt_env and var in src_env:\n"
+        "        tgt_env[var] = src_env[var]\n"
+        "        env_added.append(var)\n"
+        "if env_added:\n"
+        "    with open(tgt_env_path, 'a') as _f:\n"
+        "        try:\n"
+        "            if os.path.getsize(tgt_env_path) > 0:\n"
+        "                with open(tgt_env_path, 'rb') as _r:\n"
+        "                    data = _r.read()\n"
+        "                if data and not data.endswith(b'\\n'):\n"
+        "                    _f.write('\\n')\n"
+        "        except OSError:\n"
+        "            pass\n"
+        "        for var in env_added:\n"
+        "            _f.write(var + '=' + tgt_env[var] + '\\n')\n"
+        "    try:\n"
+        "        os.chmod(tgt_env_path, 0o600)\n"
+        "    except OSError:\n"
+        "        pass\n"
+        "print('added=' + ','.join(added))\n"
+        "print('total=' + str(len(tgt)))\n"
+        "print('env_added=' + ','.join(env_added))\n"
+    )
+    r = subprocess.run([py, "-c", code], env=env, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip() or r.stdout.strip() or "sync failed")
+    added_line = ""
+    total = ""
+    env_line = ""
+    for line in r.stdout.splitlines():
+        if line.startswith("added="):
+            added_line = line
+        elif line.startswith("total="):
+            total = line.split("=", 1)[1]
+        elif line.startswith("env_added="):
+            env_line = line.split("=", 1)[1]
+    added_names = [x for x in added_line.split("=", 1)[1].split(",") if x] if "=" in added_line else []
+    if added_names:
+        print("Synced MCP servers from default: " + ", ".join(added_names))
+    else:
+        print("No new MCP servers to sync (already present).")
+    if total:
+        print(f"Profile now has {total} MCP server(s).")
+    env_names = [x for x in env_line.split(",") if x]
+    if env_names:
+        print("Synced env vars: " + ", ".join(env_names))
+
+
+sync_mcps = sync_mcp_servers
+
+
 def discover_local_skills(profile):
     """Local (non-built-in) skills: all skills not listed in Hermes' bundled manifest."""
     # Built-in (bundled) skill names are recorded in .bundled_manifest.
