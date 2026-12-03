@@ -333,9 +333,6 @@ def sync_profile_local_skills(profile, enabled):
     if os.path.exists(marker):
         os.remove(marker)
 
-    # Ensure no local skills are marked disabled.
-    save_disabled_skills(profile, set())
-
     print(f"Synced {len(enabled)} skill(s) into {profile}'s profile folder.")
 
 
@@ -415,9 +412,6 @@ def sync_profile_builtin_skills(profile, enabled):
         except OSError:
             pass
 
-    # Ensure no skills are marked disabled.
-    save_disabled_skills(profile, set())
-
     print(f"Synced {len(enabled)} built-in skill(s) into {profile}'s profile folder.")
 
 
@@ -460,9 +454,6 @@ def refresh_profile_skills(profile):
         shutil.copytree(src, dst, dirs_exist_ok=True)
         updated.append(name)
 
-    # Ensure no skills are marked disabled.
-    save_disabled_skills(profile, set())
-
     print(f"Refreshed {len(updated)} skill(s) in {profile}'s profile folder.")
 def discover_local_skills(profile):
     """Local (non-built-in) skills: all skills not listed in Hermes' bundled manifest."""
@@ -480,7 +471,8 @@ def discover_local_skills(profile):
 
 def selected_local_skills(profile):
     available = discover_local_skills(profile)
-    return available
+    disabled = get_disabled_skills(profile)
+    return [skill for skill in available if skill not in disabled]
 
 
 def hermes_chat_command(profile, prompt=None):
