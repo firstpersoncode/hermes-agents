@@ -135,10 +135,16 @@ def profile_details(profile):
             print("Done.")
         elif choice == "3":
             while True:
-                print("\nSet skills: [1] local  [2] built-in  [0] back")
+                print("\nSet skills: [1] local  [2] built-in  [3] sync all  [0] back")
                 sub = input("Choose: ").strip()
                 if sub == "0":
                     break
+                if sub == "3":
+                    try:
+                        refresh_profile_skills(profile)
+                    except Exception as e:
+                        print(f"ERROR: {e}")
+                    continue
                 if sub == "1":
                     available = discover_local_skills("default")
                 elif sub == "2":

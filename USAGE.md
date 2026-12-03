@@ -66,7 +66,7 @@ agents [profile-name]
 - With a profile name: shows profile details, model/provider, skills, assigned tasks, recent sessions, then offers actions:
   - `1` chat — prompts for an optional initial prompt, then opens an interactive Hermes chat with the profile's enabled local skills preloaded.
   - `2` force stop — stops running processes for that profile.
-  - `3` set skills — interactive submenu: local skills or built-in skills; copies selected skills into the profile folder.
+  - `3` set skills — interactive submenu: local skills or built-in skills; plus sync all to refresh selected skills with merge update.
   - `4` set model — interactively updates model, API key, or base URL.
   - `5` sync MCPs — copies MCP server definitions (and needed env vars) from the default profile into this profile.
   - `6` delete — deletes the profile (with confirmation).
