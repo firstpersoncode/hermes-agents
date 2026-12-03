@@ -5,6 +5,7 @@ import argparse
 import curses
 import json
 import os
+from pathlib import Path
 import shutil
 import re
 import subprocess
@@ -88,14 +89,11 @@ def global_skills_dir():
 
 def discover_skills(profile):
     home = profile_home(profile)
-    roots = [os.path.join(home, "skills")]
+    root = os.path.join(home, "skills")
     seen = set()
-    for root in roots:
-        if not os.path.isdir(root):
-            continue
-        for dirpath, _, files in os.walk(root):
-            if "SKILL.md" in files:
-                seen.add(os.path.basename(dirpath))
+    if os.path.isdir(root):
+        for skill_md in Path(root).rglob("SKILL.md"):
+            seen.add(skill_md.parent.name)
     return sorted(seen)
 
 
@@ -273,25 +271,16 @@ def sync_profile_local_skills(profile, enabled):
     os.makedirs(profile_skills, exist_ok=True)
 
     global_root = global_skills_dir()
-    bundled = set()
-    manifest = os.path.join(global_root, ".bundled_manifest")
-    if os.path.isfile(manifest):
-        with open(manifest) as f:
-            for line in f:
-                line = line.strip()
-                if line and ":" in line:
-                    bundled.add(line.split(":", 1)[0].strip())
+    bundled = _bundled_skill_names()
 
     src_map = {}
-    for dirpath, _, files in os.walk(global_root):
-        if "SKILL.md" not in files:
-            continue
-        rel = os.path.relpath(dirpath, global_root)
-        name = os.path.basename(dirpath)
-        if name in bundled:
-            continue
-        if name in available:
-            src_map[name] = dirpath
+    if os.path.isdir(global_root):
+        for skill_md in Path(global_root).rglob("SKILL.md"):
+            name = skill_md.parent.name
+            if name in bundled:
+                continue
+            if name in available:
+                src_map[name] = str(skill_md.parent)
 
     for name in enabled:
         src = src_map.get(name)
@@ -349,24 +338,26 @@ def sync_profile_local_skills(profile, enabled):
     print(f"Synced {len(enabled)} skill(s) into {profile}'s profile folder.")
 
 
-def discover_builtin_skills(profile=None):
-    """Built-in (bundled) skill names available in the global skills dir."""
-    global_root = global_skills_dir()
+def _bundled_skill_names():
     bundled = set()
-    manifest = os.path.join(global_root, ".bundled_manifest")
+    manifest = os.path.join(global_skills_dir(), ".bundled_manifest")
     if os.path.isfile(manifest):
         with open(manifest) as f:
             for line in f:
                 line = line.strip()
                 if line and ":" in line:
                     bundled.add(line.split(":", 1)[0].strip())
+    return bundled
+def discover_builtin_skills(profile=None):
+    """Built-in (bundled) skill names available in the global skills dir."""
+    bundled = _bundled_skill_names()
+    global_root = global_skills_dir()
     found = set()
-    for dirpath, _, files in os.walk(global_root):
-        if "SKILL.md" not in files:
-            continue
-        name = os.path.basename(dirpath)
-        if name in bundled:
-            found.add(name)
+    if os.path.isdir(global_root):
+        for skill_md in Path(global_root).rglob("SKILL.md"):
+            name = skill_md.parent.name
+            if name in bundled:
+                found.add(name)
     return sorted(found)
 
 
@@ -384,13 +375,14 @@ def sync_profile_builtin_skills(profile, enabled):
     os.makedirs(profile_skills, exist_ok=True)
 
     global_root = global_skills_dir()
+    bundled = _bundled_skill_names()
+
     src_map = {}
-    for dirpath, _, files in os.walk(global_root):
-        if "SKILL.md" not in files:
-            continue
-        name = os.path.basename(dirpath)
-        if name in available:
-            src_map[name] = dirpath
+    if os.path.isdir(global_root):
+        for skill_md in Path(global_root).rglob("SKILL.md"):
+            name = skill_md.parent.name
+            if name in bundled and name in available:
+                src_map[name] = str(skill_md.parent)
 
     for name in enabled:
         src = src_map.get(name)
@@ -429,28 +421,15 @@ def sync_profile_builtin_skills(profile, enabled):
 
 def discover_local_skills(profile):
     """Local (non-built-in) skills: all skills not listed in Hermes' bundled manifest."""
-    # Built-in (bundled) skill names are recorded in .bundled_manifest.
-    bundled = set()
-    manifest = os.path.join(global_skills_dir(), ".bundled_manifest")
-    if os.path.isfile(manifest):
-        with open(manifest) as f:
-            for line in f:
-                line = line.strip()
-                if line and ":" in line:
-                    bundled.add(line.split(":", 1)[0].strip())
-
+    bundled = _bundled_skill_names()
     home = profile_home(profile)
-    roots = [os.path.join(home, "skills")]
+    root = os.path.join(home, "skills")
     found = set()
-    for root in roots:
-        if not os.path.isdir(root):
-            continue
-        for dirpath, _, files in os.walk(root):
-            if "SKILL.md" in files:
-                name = os.path.basename(dirpath)
-                is_local = (name not in bundled) or ("local" in files) or (".local" in files)
-                if is_local:
-                    found.add(name)
+    if os.path.isdir(root):
+        for skill_md in Path(root).rglob("SKILL.md"):
+            name = skill_md.parent.name
+            if name not in bundled:
+                found.add(name)
     return sorted(found)
 
 
