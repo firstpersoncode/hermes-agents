@@ -134,23 +134,22 @@ def profile_details(profile):
             subprocess.run(["pkill", "-f", f"hermes -p {profile}"], check=False)
             print("Done.")
         elif choice == "3":
-            available = discover_local_skills(profile)
-            disabled = get_disabled_skills(profile)
-            current_enabled = [s for s in available if s not in disabled]
-            enabled = select_enabled_skills(available, current_enabled)
-            if enabled is None:
+            available = discover_local_skills("default")
+            profile_skills_root = os.path.join(profile_home(profile), "skills")
+            present = [name for name in available if os.path.isdir(os.path.join(profile_skills_root, name))]
+            selected = select_enabled_skills(available, present)
+            if selected is None:
                 print("Cancelled.")
                 continue
-            invalid = [s for s in enabled if s not in available]
+            invalid = [s for s in selected if s not in available]
             if invalid:
                 print("Unknown skills: " + ", ".join(invalid))
                 continue
             try:
-                save_disabled_local_skills(profile, available, enabled)
+                sync_profile_local_skills(profile, selected)
             except Exception as e:
                 print(f"ERROR: {e}")
-                continue
-            print(f"Saved: {len(enabled)} enabled local, {len(available) - len(enabled)} disabled local. Built-in skills unchanged.")
+            continue
         elif choice == "4":
             print("Leave blank to keep current value.")
             model = input("New default model: ").strip()
@@ -247,18 +246,7 @@ def cmd_status(args):
         available = discover_local_skills(name)
         if available:
             print("Local skills:", ", ".join(available))
-            enabled = select_enabled_skills(available, set(), blank_all=False)
-            if enabled is None:
-                enabled = set()
-            invalid = [x for x in enabled if x not in available]
-            if invalid:
-                print("Unknown skills: " + ", ".join(invalid))
-            else:
-                try:
-                    save_disabled_local_skills(name, available, enabled)
-                    print(f"Saved: {len(enabled)} enabled local, {len(available) - len(enabled)} disabled local.")
-                except Exception as e:
-                    print(f"ERROR: {e}")
+            print("Skills can be selected later via profile details -> [3] change skills.")
 
     while True:
         profiles = list_profiles()

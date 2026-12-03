@@ -5,6 +5,7 @@ import argparse
 import curses
 import json
 import os
+import shutil
 import re
 import subprocess
 import sys
@@ -87,7 +88,7 @@ def global_skills_dir():
 
 def discover_skills(profile):
     home = profile_home(profile)
-    roots = [os.path.join(home, "skills"), global_skills_dir()]
+    roots = [os.path.join(home, "skills")]
     seen = set()
     for root in roots:
         if not os.path.isdir(root):
@@ -257,6 +258,97 @@ def sync_mcp_servers(profile):
 sync_mcps = sync_mcp_servers
 
 
+def sync_profile_local_skills(profile, enabled):
+    """Copy the selected local skills from the global skills dir into *profile*'s own
+    skills/ folder, removing any local skills that are no longer selected. Also disables
+    external_dirs so the profile relies on its own skill files."""
+    enabled = set(enabled or ())
+    available = set(discover_local_skills("default"))
+    invalid = [s for s in enabled if s not in available]
+    if invalid:
+        raise RuntimeError("Unknown skills: " + ", ".join(invalid))
+
+    home = profile_home(profile)
+    profile_skills = os.path.join(home, "skills")
+    os.makedirs(profile_skills, exist_ok=True)
+
+    global_root = global_skills_dir()
+    bundled = set()
+    manifest = os.path.join(global_root, ".bundled_manifest")
+    if os.path.isfile(manifest):
+        with open(manifest) as f:
+            for line in f:
+                line = line.strip()
+                if line and ":" in line:
+                    bundled.add(line.split(":", 1)[0].strip())
+
+    src_map = {}
+    for dirpath, _, files in os.walk(global_root):
+        if "SKILL.md" not in files:
+            continue
+        rel = os.path.relpath(dirpath, global_root)
+        name = os.path.basename(dirpath)
+        if name in bundled:
+            continue
+        if name in available:
+            src_map[name] = dirpath
+
+    for name in enabled:
+        src = src_map.get(name)
+        if not src:
+            continue
+        dst = os.path.join(profile_skills, name)
+        if os.path.lexists(dst):
+            if os.path.isdir(dst) and not os.path.islink(dst):
+                shutil.rmtree(dst)
+            else:
+                os.remove(dst)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copytree(src, dst)
+
+    for name in available:
+        if name in enabled:
+            continue
+        dst = os.path.join(profile_skills, name)
+        if os.path.lexists(dst):
+            if os.path.isdir(dst) and not os.path.islink(dst):
+                shutil.rmtree(dst)
+            else:
+                os.remove(dst)
+
+    # Remove empty category dirs left behind.
+    for dirpath, dirnames, filenames in os.walk(profile_skills, topdown=False):
+        if dirpath == profile_skills:
+            continue
+        try:
+            if not os.listdir(dirpath):
+                os.rmdir(dirpath)
+        except OSError:
+            pass
+
+    # Stop sharing global skills via external_dirs.
+    py, env = find_hermes_python()
+    env = dict(env)
+    env["HERMES_HOME"] = home
+    code = (
+        "import hermes_cli.config as c\n"
+        "cfg = c.load_config()\n"
+        "skills = cfg.setdefault('skills', {})\n"
+        "skills['external_dirs'] = []\n"
+        "c.save_config(cfg)\n"
+        "print('ok')\n"
+    )
+    r = subprocess.run([py, "-c", code], env=env, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip() or r.stdout.strip() or "failed to update config")
+
+    marker = os.path.join(home, ".no-bundled-skills")
+    if os.path.exists(marker):
+        os.remove(marker)
+
+    print(f"Synced {len(enabled)} skill(s) into {profile}'s profile folder.")
+
+
 def discover_local_skills(profile):
     """Local (non-built-in) skills: all skills not listed in Hermes' bundled manifest."""
     # Built-in (bundled) skill names are recorded in .bundled_manifest.
@@ -270,7 +362,7 @@ def discover_local_skills(profile):
                     bundled.add(line.split(":", 1)[0].strip())
 
     home = profile_home(profile)
-    roots = [os.path.join(home, "skills"), global_skills_dir()]
+    roots = [os.path.join(home, "skills")]
     found = set()
     for root in roots:
         if not os.path.isdir(root):

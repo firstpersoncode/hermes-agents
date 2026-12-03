@@ -33,7 +33,7 @@ def cmd_profile(args):
         if not model:
             raise RuntimeError("model (-m) is required when creating a new profile")
         print(f"Creating profile: {name}")
-        run(["hermes", "profile", "create", name, "--no-skills"])
+        run(["hermes", "profile", "create", name])
     if provider_arg:
         provider = provider_arg
     elif base_url:
@@ -57,7 +57,6 @@ def cmd_profile(args):
     print("provider:", out.strip())
     out, _ = run(["hermes", "-p", name, "config", "get", "model.default"], check=False)
     print("model:   ", out.strip())
-    ensure_global_skills_visible(name)
     if is_new:
         sync_mcp_servers(name)
     print(f"Profile ready: {name}")
