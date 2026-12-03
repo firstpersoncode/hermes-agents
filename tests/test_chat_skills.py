@@ -16,10 +16,7 @@ import tasks
 
 class ChatSkillsTests(unittest.TestCase):
     def test_chat_command_omits_skills_when_none_enabled(self):
-        with (
-            patch.object(common, "discover_local_skills", return_value=["alpha"]),
-            patch.object(common, "get_disabled_skills", return_value={"alpha"}),
-        ):
+        with patch.object(common, "discover_local_skills", return_value=[]):
             self.assertEqual(
                 common.hermes_chat_command("lead"),
                 ["hermes", "-p", "lead", "chat", "--cli"],
@@ -41,10 +38,10 @@ class ChatSkillsTests(unittest.TestCase):
             status.profile_details("lead")
 
         template_path = Path(__file__).resolve().parents[1] / "lib" / "initial_prompt_template.txt"
-        expected_prompt = template_path.read_text().replace("{skills}", "- alpha\n- gamma")
+        expected_prompt = template_path.read_text().replace("{skills}", "- alpha\n- beta\n- gamma")
         execvpe.assert_called_once_with(
             "hermes",
-            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,gamma", "-q", expected_prompt],
+            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,beta,gamma", "-q", expected_prompt],
             mock.ANY,
         )
 
@@ -65,7 +62,7 @@ class ChatSkillsTests(unittest.TestCase):
 
         execvpe.assert_called_once_with(
             "hermes",
-            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,gamma", "-q", "Hello there"],
+            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,beta,gamma", "-q", "Hello there"],
             mock.ANY,
         )
 
@@ -97,7 +94,7 @@ class ChatSkillsTests(unittest.TestCase):
 
         execvpe.assert_called_once_with(
             "hermes",
-            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha", "-q", query],
+            ["hermes", "-p", "lead", "chat", "--cli", "--skills", "alpha,beta", "-q", query],
             mock.ANY,
         )
 

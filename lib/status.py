@@ -90,14 +90,7 @@ def profile_details(profile):
     print("model:   ", out.strip())
     # skills
     available = discover_local_skills(profile)
-    disabled = get_disabled_skills(profile)
-    enabled_local = [s for s in available if s not in disabled]
-    print(f"Local skills: {len(enabled_local)} enabled / {len(available)} total")
-    if enabled_local:
-        print("Enabled local: " + ", ".join(enabled_local))
-    disabled_local = [s for s in available if s in disabled]
-    if disabled_local:
-        print("Disabled local: " + ", ".join(disabled_local))
+    print("Local skills:", ", ".join(available) if available else "(none)")
     # current tasks
     board = current_board_slug()
     print(f"\nCurrent board: {board}")
