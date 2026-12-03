@@ -116,7 +116,7 @@ def profile_details(profile):
     print("\nRecent sessions:")
     run(["hermes", "-p", profile, "sessions", "list", "--limit", "3"], capture=False, check=False)
     while True:
-        print("\nActions: [1] chat  [2] force stop  [3] set local skills  [4] set built-in skills  [5] set model  [6] sync MCPs  [7] delete  [0] back")
+        print("\nActions: [1] chat  [2] force stop  [3] set skills  [4] set model  [5] sync MCPs  [6] delete  [0] back")
         choice = input("Choose: ").strip()
         if choice == "0":
             return
@@ -134,40 +134,37 @@ def profile_details(profile):
             subprocess.run(["pkill", "-f", f"hermes -p {profile}"], check=False)
             print("Done.")
         elif choice == "3":
-            available = discover_local_skills("default")
-            profile_skills_root = os.path.join(profile_home(profile), "skills")
-            present = [name for name in available if os.path.isdir(os.path.join(profile_skills_root, name))]
-            selected = select_enabled_skills(available, present)
-            if selected is None:
-                print("Cancelled.")
-                continue
-            invalid = [s for s in selected if s not in available]
-            if invalid:
-                print("Unknown skills: " + ", ".join(invalid))
-                continue
-            try:
-                sync_profile_local_skills(profile, selected)
-            except Exception as e:
-                print(f"ERROR: {e}")
+            while True:
+                print("\nSet skills: [1] local  [2] built-in  [0] back")
+                sub = input("Choose: ").strip()
+                if sub == "0":
+                    break
+                if sub == "1":
+                    available = discover_local_skills("default")
+                elif sub == "2":
+                    available = discover_builtin_skills()
+                else:
+                    print("Unknown option.")
+                    continue
+                profile_skills_root = os.path.join(profile_home(profile), "skills")
+                present = [name for name in available if os.path.isdir(os.path.join(profile_skills_root, name))]
+                selected = select_enabled_skills(available, present)
+                if selected is None:
+                    print("Cancelled.")
+                    continue
+                invalid = [s for s in selected if s not in available]
+                if invalid:
+                    print("Unknown skills: " + ", ".join(invalid))
+                    continue
+                try:
+                    if sub == "1":
+                        sync_profile_local_skills(profile, selected)
+                    else:
+                        sync_profile_builtin_skills(profile, selected)
+                except Exception as e:
+                    print(f"ERROR: {e}")
             continue
         elif choice == "4":
-            available = discover_builtin_skills()
-            profile_skills_root = os.path.join(profile_home(profile), "skills")
-            present = [name for name in available if os.path.isdir(os.path.join(profile_skills_root, name))]
-            selected = select_enabled_skills(available, present)
-            if selected is None:
-                print("Cancelled.")
-                continue
-            invalid = [s for s in selected if s not in available]
-            if invalid:
-                print("Unknown skills: " + ", ".join(invalid))
-                continue
-            try:
-                sync_profile_builtin_skills(profile, selected)
-            except Exception as e:
-                print(f"ERROR: {e}")
-            continue
-        elif choice == "5":
             print("Leave blank to keep current value.")
             model = input("New default model: ").strip()
             api_key = input("New API key: ").strip()
@@ -181,7 +178,7 @@ def profile_details(profile):
                 ))
             except Exception as e:
                 print(f"ERROR: {e}")
-        elif choice == "7":
+        elif choice == "6":
             confirm = input(f"Delete profile {profile}? (y/N): ").strip().lower()
             if confirm == "y":
                 try:
@@ -189,7 +186,7 @@ def profile_details(profile):
                 except Exception as e:
                     print(f"ERROR: {e}")
             return
-        elif choice == "6":
+        elif choice == "5":
             try:
                 sync_mcp_servers(profile)
             except Exception as e:
