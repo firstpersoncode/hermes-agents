@@ -333,6 +333,10 @@ def sync_profile_local_skills(profile, enabled):
     if os.path.exists(marker):
         os.remove(marker)
 
+    # Keep disabled-skill state in sync with the selected local skills.
+    current_disabled = get_disabled_skills(profile)
+    save_disabled_skills(profile, {d for d in current_disabled if d not in available})
+
     print(f"Synced {len(enabled)} skill(s) into {profile}'s profile folder.")
 
 
@@ -412,6 +416,9 @@ def sync_profile_builtin_skills(profile, enabled):
         except OSError:
             pass
 
+    current_disabled = get_disabled_skills(profile)
+    save_disabled_skills(profile, {d for d in current_disabled if d not in available})
+
     print(f"Synced {len(enabled)} built-in skill(s) into {profile}'s profile folder.")
 
 
@@ -453,6 +460,9 @@ def refresh_profile_skills(profile):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copytree(src, dst, dirs_exist_ok=True)
         updated.append(name)
+
+    current_disabled = get_disabled_skills(profile)
+    save_disabled_skills(profile, {d for d in current_disabled if d not in present})
 
     print(f"Refreshed {len(updated)} skill(s) in {profile}'s profile folder.")
 def discover_local_skills(profile):
