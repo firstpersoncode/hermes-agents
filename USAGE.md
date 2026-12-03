@@ -69,7 +69,8 @@ agents [profile-name]
   - `3` set skills — interactive submenu: local skills or built-in skills; plus sync all to refresh selected skills with merge update.
   - `4` set model — interactively updates model, API key, or base URL.
   - `5` sync MCPs — copies MCP server definitions (and needed env vars) from the default profile into this profile.
-  - `6` delete — deletes the profile (with confirmation).
+  - `6` auto-describe — auto-generate the profile description from its skills via Hermes.
+  - `7` delete — deletes the profile (with confirmation).
   - `0` back.
 - Without a profile name: opens an interactive list of agents (arrow-key navigation) with `c` to create a new agent.
 

@@ -116,7 +116,7 @@ def profile_details(profile):
     print("\nRecent sessions:")
     run(["hermes", "-p", profile, "sessions", "list", "--limit", "3"], capture=False, check=False)
     while True:
-        print("\nActions: [1] chat  [2] force stop  [3] set skills  [4] set model  [5] sync MCPs  [6] delete  [0] back")
+        print("\nActions: [1] chat  [2] force stop  [3] set skills  [4] set model  [5] sync MCPs  [6] auto-describe  [7] delete  [0] back")
         choice = input("Choose: ").strip()
         if choice == "0":
             return
@@ -188,6 +188,15 @@ def profile_details(profile):
             except Exception as e:
                 print(f"ERROR: {e}")
         elif choice == "6":
+            try:
+                run(["hermes", "profile", "describe", profile, "--auto"], capture=False, check=False)
+                out, _ = run(["hermes", "profile", "describe", profile], check=False)
+                if out.strip():
+                    print("Description:", out.strip())
+            except Exception as e:
+                print(f"ERROR: {e}")
+            continue
+        elif choice == "7":
             confirm = input(f"Delete profile {profile}? (y/N): ").strip().lower()
             if confirm == "y":
                 try:
