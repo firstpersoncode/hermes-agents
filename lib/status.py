@@ -1,5 +1,81 @@
 from profile import cmd_profile, delete_profile
 from common import *
+def choose_skills_curses(available, enabled):
+    enabled = set(enabled)
+
+    def _draw(stdscr):
+        curses.curs_set(0)
+        idx = 0
+        while True:
+            stdscr.clear()
+            h, w = stdscr.getmaxyx()
+            stdscr.addstr(0, 0, "Toggle skills: Space=toggle, a=all, n=none, Enter=confirm, q=cancel"[: w - 1])
+            for i, skill in enumerate(available):
+                row = i + 2
+                if row >= h - 1:
+                    break
+                mark = "x" if skill in enabled else " "
+                line = f"[{mark}] {skill}"
+                if i == idx:
+                    stdscr.attron(curses.A_REVERSE)
+                    stdscr.addstr(row, 0, line[: w - 1])
+                    stdscr.attroff(curses.A_REVERSE)
+                else:
+                    stdscr.addstr(row, 0, line[: w - 1])
+            stdscr.refresh()
+            key = stdscr.getch()
+            if key == curses.KEY_UP:
+                idx = max(0, idx - 1)
+            elif key == curses.KEY_DOWN:
+                idx = min(len(available) - 1, idx + 1)
+            elif key == ord(" "):
+                skill = available[idx]
+                if skill in enabled:
+                    enabled.discard(skill)
+                else:
+                    enabled.add(skill)
+            elif key in (ord("a"), ord("A")):
+                enabled.update(available)
+            elif key in (ord("n"), ord("N")):
+                enabled.clear()
+            elif key in (10, 13, curses.KEY_ENTER):
+                return set(enabled)
+            elif key in (ord("q"), ord("Q"), 27):
+                return None
+
+    return curses.wrapper(_draw)
+
+
+def select_enabled_skills(available, initial_enabled=None, allow_cancel=True, blank_all=True):
+    available = list(available)
+    if not available:
+        print("No local skills available.")
+        return set()
+    initial_enabled = set(initial_enabled or ())
+
+    if sys.stdin.isatty() and sys.stdout.isatty():
+        try:
+            result = choose_skills_curses(available, initial_enabled)
+            if result is None and allow_cancel:
+                return None
+            if result is None:
+                return set()
+            return result
+        except curses.error:
+            pass
+
+    print("Local skills:")
+    print(", ".join(available))
+    raw = input("Enabled local skills (comma-separated; blank=all; 'none'=none): ").strip()
+    if raw.lower() == "none":
+        return set()
+    if raw.lower() == "all":
+        return set(available)
+    if raw == "":
+        return set(available) if blank_all else set()
+    return {x.strip() for x in raw.split(",") if x.strip()}
+
+
 def profile_details(profile):
     print(f"\n=== Agent: {profile} ===")
     out, _ = run(["hermes", "profile", "show", profile], check=False)
@@ -40,7 +116,7 @@ def profile_details(profile):
     print("\nRecent sessions:")
     run(["hermes", "-p", profile, "sessions", "list", "--limit", "3"], capture=False, check=False)
     while True:
-        print("\nActions: [1] chat  [2] force stop  [3] change skills  [4] update  [5] delete  [0] back")
+        print("\nActions: [1] chat  [2] force stop  [3] change skills  [4] update  [5] delete  [6] sync MCPs  [0] back")
         choice = input("Choose: ").strip()
         if choice == "0":
             return
@@ -59,15 +135,12 @@ def profile_details(profile):
             print("Done.")
         elif choice == "3":
             available = discover_local_skills(profile)
-            print("Local skills:")
-            print(", ".join(available) if available else "(none)")
-            raw = input("Enabled local skills (comma-separated; blank=all; 'none'=none): ").strip()
-            if raw.lower() == "none":
-                enabled = set()
-            elif raw == "":
-                enabled = set(available)
-            else:
-                enabled = {s.strip() for s in raw.split(",") if s.strip()}
+            disabled = get_disabled_skills(profile)
+            current_enabled = [s for s in available if s not in disabled]
+            enabled = select_enabled_skills(available, current_enabled)
+            if enabled is None:
+                print("Cancelled.")
+                continue
             invalid = [s for s in enabled if s not in available]
             if invalid:
                 print("Unknown skills: " + ", ".join(invalid))
@@ -100,6 +173,12 @@ def profile_details(profile):
                 except Exception as e:
                     print(f"ERROR: {e}")
             return
+        elif choice == "6":
+            try:
+                sync_mcp_servers(profile)
+            except Exception as e:
+                print(f"ERROR: {e}")
+            continue
         else:
             print("Unknown action.")
 
@@ -168,13 +247,9 @@ def cmd_status(args):
         available = discover_local_skills(name)
         if available:
             print("Local skills:", ", ".join(available))
-            raw = input("Enabled local skills (comma-separated; blank=none; 'all'=all; 'none'=none): ").strip()
-            if raw == "" or raw.lower() == "none":
+            enabled = select_enabled_skills(available, set(), blank_all=False)
+            if enabled is None:
                 enabled = set()
-            elif raw.lower() == "all":
-                enabled = set(available)
-            else:
-                enabled = {x.strip() for x in raw.split(",") if x.strip()}
             invalid = [x for x in enabled if x not in available]
             if invalid:
                 print("Unknown skills: " + ", ".join(invalid))

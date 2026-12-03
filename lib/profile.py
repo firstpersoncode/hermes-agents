@@ -58,6 +58,8 @@ def cmd_profile(args):
     out, _ = run(["hermes", "-p", name, "config", "get", "model.default"], check=False)
     print("model:   ", out.strip())
     ensure_global_skills_visible(name)
+    if is_new:
+        sync_mcp_servers(name)
     print(f"Profile ready: {name}")
 
 # Aliases for alternative naming
