@@ -290,18 +290,14 @@ def sync_profile_local_skills(profile, enabled):
         if not src:
             continue
         dst = os.path.join(profile_skills, name)
+        if os.path.lexists(dst):
+            # Already present: keep existing directory untouched, just enable it.
+            continue
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copytree(src, dst, dirs_exist_ok=True)
 
-    for name in available:
-        if name in enabled:
-            continue
-        dst = os.path.join(profile_skills, name)
-        if os.path.lexists(dst):
-            if os.path.isdir(dst) and not os.path.islink(dst):
-                shutil.rmtree(dst)
-            else:
-                os.remove(dst)
+    # Unselected skills are intentionally kept on disk; they are disabled via
+    # config instead of being deleted (see below).
 
     # Remove empty category dirs left behind.
     for dirpath, dirnames, filenames in os.walk(profile_skills, topdown=False):
@@ -332,6 +328,12 @@ def sync_profile_local_skills(profile, enabled):
     marker = os.path.join(home, ".no-bundled-skills")
     if os.path.exists(marker):
         os.remove(marker)
+
+    # Unselected available skills are kept on disk but disabled.
+    current_disabled = get_disabled_skills(profile)
+    new_disabled = {d for d in current_disabled if d not in available}
+    new_disabled |= (available - enabled)
+    save_disabled_skills(profile, new_disabled)
 
     print(f"Synced {len(enabled)} skill(s) into {profile}'s profile folder.")
 
@@ -390,19 +392,13 @@ def sync_profile_builtin_skills(profile, enabled):
         if not src:
             continue
         dst = os.path.join(profile_skills, name)
+        if os.path.lexists(dst):
+            # Already present: keep existing directory untouched, just enable it.
+            continue
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copytree(src, dst, dirs_exist_ok=True)
 
-    for name in available:
-        if name in enabled:
-            continue
-        dst = os.path.join(profile_skills, name)
-        if os.path.lexists(dst):
-            if os.path.isdir(dst) and not os.path.islink(dst):
-                shutil.rmtree(dst)
-            else:
-                os.remove(dst)
-
+    # Unselected built-in skills are kept on disk; disabled via config below.
     for dirpath, dirnames, filenames in os.walk(profile_skills, topdown=False):
         if dirpath == profile_skills:
             continue
@@ -412,49 +408,15 @@ def sync_profile_builtin_skills(profile, enabled):
         except OSError:
             pass
 
+    # Unselected available built-in skills are kept on disk but disabled.
+    current_disabled = get_disabled_skills(profile)
+    new_disabled = {d for d in current_disabled if d not in available}
+    new_disabled |= (available - enabled)
+    save_disabled_skills(profile, new_disabled)
+
     print(f"Synced {len(enabled)} built-in skill(s) into {profile}'s profile folder.")
 
 
-def refresh_profile_skills(profile):
-    """Refresh all skills already present in *profile* from the global skills dir,
-    adding missing files and replacing existing files without removing anything."""
-    if profile == "default":
-        print("Default profile already contains all skills; nothing to sync.")
-        return
-    home = profile_home(profile)
-    profile_skills = os.path.join(home, "skills")
-    os.makedirs(profile_skills, exist_ok=True)
-
-    present = []
-    for name in discover_local_skills(profile):
-        if os.path.isdir(os.path.join(profile_skills, name)):
-            present.append(name)
-    for name in discover_builtin_skills():
-        if os.path.isdir(os.path.join(profile_skills, name)):
-            present.append(name)
-    present = sorted(set(present))
-
-    src_map = {}
-    for name in discover_local_skills("default"):
-        # find source path via rglob
-        pass
-    global_root = global_skills_dir()
-    for skill_md in Path(global_root).rglob("SKILL.md"):
-        name = skill_md.parent.name
-        if name in present:
-            src_map[name] = str(skill_md.parent)
-
-    updated = []
-    for name in present:
-        src = src_map.get(name)
-        if not src:
-            continue
-        dst = os.path.join(profile_skills, name)
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copytree(src, dst, dirs_exist_ok=True)
-        updated.append(name)
-
-    print(f"Refreshed {len(updated)} skill(s) in {profile}'s profile folder.")
 def discover_local_skills(profile):
     """Local (non-built-in) skills: all skills not listed in Hermes' bundled manifest."""
     bundled = _bundled_skill_names()

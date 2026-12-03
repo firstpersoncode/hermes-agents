@@ -126,8 +126,10 @@ def profile_details(profile):
                 skills = selected_local_skills(profile)
                 if skills:
                     from pathlib import Path
+                    desc, _ = run(["hermes", "profile", "describe", profile], check=False)
+                    desc = (desc or "").strip()
                     template_path = Path(__file__).resolve().parent / "initial_prompt_template.txt"
-                    prompt = template_path.read_text().replace("{skills}", "\n".join(f"- {skill}" for skill in skills))
+                    prompt = template_path.read_text().replace("{profile-name}", profile).replace("{profile-description}", desc).replace("{skills}", "\n".join(f"- {skill}" for skill in skills))
             launch_hermes_profile(profile, prompt or None)
         elif choice == "2":
             print(f"Stopping processes for {profile}...")
@@ -138,16 +140,10 @@ def profile_details(profile):
                 print("Default profile already contains all skills.")
                 continue
             while True:
-                print("\nSet skills: [1] local  [2] built-in  [3] sync all  [0] back")
+                print("\nSet skills: [1] local  [2] built-in  [0] back")
                 sub = input("Choose: ").strip()
                 if sub == "0":
                     break
-                if sub == "3":
-                    try:
-                        refresh_profile_skills(profile)
-                    except Exception as e:
-                        print(f"ERROR: {e}")
-                    continue
                 if sub == "1":
                     available = discover_local_skills("default")
                 elif sub == "2":
@@ -156,7 +152,8 @@ def profile_details(profile):
                     print("Unknown option.")
                     continue
                 profile_skills_root = os.path.join(profile_home(profile), "skills")
-                present = [name for name in available if os.path.isdir(os.path.join(profile_skills_root, name))]
+                disabled = get_disabled_skills(profile)
+                present = [name for name in available if os.path.isdir(os.path.join(profile_skills_root, name)) and name not in disabled]
                 selected = select_enabled_skills(available, present)
                 if selected is None:
                     print("Cancelled.")
