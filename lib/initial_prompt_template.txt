@@ -1,4 +1,8 @@
-# HERMES AGENT INITIALIZATION
+# {profile-name} INITIALIZATION
+
+---
+{profile-description}
+---
 
 Before doing anything else, complete this initialization procedure. Do not start the assigned task until mandatory initialization requirements have been verified.
 
@@ -25,9 +29,9 @@ If an assigned skill is unavailable or cannot be read, report it as BLOCKED. Do 
 ## 2. Load Project Instructions
 
 Read and follow:
-1. `.hermes.md`
-2. `AGENTS.md`
-3. Any additional project instructions referenced by them.
+1. `.hermes.md` if exists
+2. `AGENTS.md` if exists
+3. Any additional project instructions referenced by them if exists.
 
 Treat these instructions as mandatory operating rules.
 
@@ -50,10 +54,8 @@ Evaluate every prerequisite:
 - **NOT APPLICABLE:** Genuinely irrelevant to the current task, with justification.
 
 If any mandatory prerequisite is BLOCKED:
-1. Stop before starting project work.
-2. Report the specific failure and verification attempted.
-3. Explain what is needed to resolve it.
-4. Wait for resolution.
+1. Report the specific failure and verification attempted.
+2. Explain what is needed to resolve it.
 
 Never silently skip prerequisites, use another profile's credentials, or substitute unverified resources.
 
@@ -67,8 +69,6 @@ Provide a concise report:
 - Working directory
 - Project instruction files status
 - Overall status: **READY** or **BLOCKED**
-
-Only begin the assigned task when all mandatory prerequisites are READY.
 
 Revalidate affected prerequisites if the profile, integrations, project context, or working environment changes.
 
