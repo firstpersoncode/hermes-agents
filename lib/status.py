@@ -116,7 +116,7 @@ def profile_details(profile):
     print("\nRecent sessions:")
     run(["hermes", "-p", profile, "sessions", "list", "--limit", "3"], capture=False, check=False)
     while True:
-        print("\nActions: [1] chat  [2] force stop  [3] set local skills  [4] update  [5] delete  [6] sync MCPs  [7] set built-in skills  [0] back")
+        print("\nActions: [1] chat  [2] force stop  [3] set local skills  [4] set built-in skills  [5] update  [6] sync MCPs  [7] delete  [0] back")
         choice = input("Choose: ").strip()
         if choice == "0":
             return
@@ -150,7 +150,7 @@ def profile_details(profile):
             except Exception as e:
                 print(f"ERROR: {e}")
             continue
-        elif choice == "7":
+        elif choice == "4":
             available = discover_builtin_skills()
             profile_skills_root = os.path.join(profile_home(profile), "skills")
             present = [name for name in available if os.path.isdir(os.path.join(profile_skills_root, name))]
@@ -167,7 +167,7 @@ def profile_details(profile):
             except Exception as e:
                 print(f"ERROR: {e}")
             continue
-        elif choice == "4":
+        elif choice == "5":
             print("Leave blank to keep current value.")
             model = input("New default model: ").strip()
             api_key = input("New API key: ").strip()
@@ -181,7 +181,7 @@ def profile_details(profile):
                 ))
             except Exception as e:
                 print(f"ERROR: {e}")
-        elif choice == "5":
+        elif choice == "7":
             confirm = input(f"Delete profile {profile}? (y/N): ").strip().lower()
             if confirm == "y":
                 try:

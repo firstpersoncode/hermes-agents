@@ -67,10 +67,10 @@ agents [profile-name]
   - `1` chat — prompts for an optional initial prompt, then opens an interactive Hermes chat with the profile's enabled local skills preloaded.
   - `2` force stop — stops running processes for that profile.
   - `3` set local skills — interactive checkbox selector; copies selected local skills into the profile folder.
-  - `4` update — interactively updates model, API key, or base URL.
-  - `5` delete — deletes the profile (with confirmation).
+  - `4` set built-in skills — interactive checkbox selector; copies selected built-in skills into the profile folder.
+  - `5` update — interactively updates model, API key, or base URL.
   - `6` sync MCPs — copies MCP server definitions (and needed env vars) from the default profile into this profile.
-  - `7` set built-in skills — interactive checkbox selector; copies selected built-in skills into the profile folder.
+  - `7` delete — deletes the profile (with confirmation).
   - `0` back.
 - Without a profile name: opens an interactive list of agents (arrow-key navigation) with `c` to create a new agent.
 
