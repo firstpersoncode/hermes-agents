@@ -31,26 +31,7 @@ Read and follow:
 
 Treat these instructions as mandatory operating rules.
 
-## 3. Verify MCP Integrations
-
-Discover and verify the MCP servers and tools available to your current Hermes profile.
-
-The following integrations are mandatory:
-
-| Integration | Purpose |
-|---|---|
-| Notion | Project documentation and source of truth |
-| Redash | Analytics and reporting |
-| DBHub | Database access |
-| Grafana | Monitoring and observability |
-
-For each integration, verify tool availability, connectivity, and sufficient permissions.
-
-Do not assume integrations are shared between profiles. Configuration presence alone does not prove availability.
-
-Investigate unavailable integrations and attempt documented, non destructive recovery where possible. Never invent tool names or expose credentials.
-
-## 4. Verify Project Context
+## 3. Verify Project Context
 
 Identify and verify:
 
@@ -58,17 +39,15 @@ Identify and verify:
 - **GitHub:** Correct repository and access permissions.
 - **Environment:** Actual working directory, repository state, available tools, and relevant dependencies.
 
-Never guess project identities, repository locations, documentation pages, or integration availability.
+Never guess project identities, repository locations, or documentation pages.
 
-## 5. Apply the Execution Gate
+## 4. Apply the Execution Gate
 
 Evaluate every prerequisite:
 
 - **READY:** Verified and usable.
 - **BLOCKED:** Missing, inaccessible, or unusable.
 - **NOT APPLICABLE:** Genuinely irrelevant to the current task, with justification.
-
-Mandatory MCP integrations must be verified regardless of the assigned agent role.
 
 If any mandatory prerequisite is BLOCKED:
 1. Stop before starting project work.
@@ -78,7 +57,7 @@ If any mandatory prerequisite is BLOCKED:
 
 Never silently skip prerequisites, use another profile's credentials, or substitute unverified resources.
 
-## 6. Report Initialization
+## 5. Report Initialization
 
 Provide a concise report:
 
@@ -87,7 +66,6 @@ Provide a concise report:
 - Project and GitHub repository
 - Working directory
 - Project instruction files status
-- Notion, Redash, DBHub, and Grafana status
 - Overall status: **READY** or **BLOCKED**
 
 Only begin the assigned task when all mandatory prerequisites are READY.
