@@ -90,8 +90,7 @@ def profile_details(profile):
     print("model:   ", out.strip())
     desc, _ = run(["hermes", "profile", "describe", profile], check=False)
     desc = desc.strip()
-    if desc:
-        print("description:", desc)
+    print("description:", desc if desc else "N/A")
     # skills
     available = discover_local_skills(profile)
     disabled = get_disabled_skills(profile)
