@@ -116,7 +116,7 @@ def profile_details(profile):
     print("\nRecent sessions:")
     run(["hermes", "-p", profile, "sessions", "list", "--limit", "3"], capture=False, check=False)
     while True:
-        print("\nActions: [1] chat  [2] force stop  [3] set local skills  [4] set built-in skills  [5] update  [6] sync MCPs  [7] delete  [0] back")
+        print("\nActions: [1] chat  [2] force stop  [3] set local skills  [4] set built-in skills  [5] set model  [6] sync MCPs  [7] delete  [0] back")
         choice = input("Choose: ").strip()
         if choice == "0":
             return
